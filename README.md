@@ -1,4 +1,4 @@
-# 雷柏鼠标 DeskBox 原生实时卡片 (Rapoo Mouse Widget)
+﻿# 雷柏鼠标 DeskBox 原生实时卡片 (Rapoo Mouse Widget)
 
 适用于 **DeskBox**（支持 `.dbxwidget` 模板包的版本，1.6.3+）的雷柏鼠标原生桌面状态卡片。
 
@@ -83,3 +83,4 @@ pyinstaller --onefile --name rapoo-probe --add-data "backend;backend" --add-data
 ## 📄 许可
 
 MIT License。产品型号名称与产品外观图版权归雷柏（RAPOO）所有，仅用于桌面状态展示。
+

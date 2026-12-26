@@ -1,11 +1,11 @@
-# 雷柏鼠标 DeskBox 原生卡片 - 一键部署脚本 (v1.6.0)
+﻿# 雷柏鼠标 DeskBox 原生卡片 - 一键部署脚本 (v1.6.1)
 # 无需 Python；无后台常驻进程，卡片按需调用 rapoo-probe.exe 读取鼠标数据。
 # 用法: powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 $ErrorActionPreference = "Stop"
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键安装 (v1.6.0 免常驻版) ===" -ForegroundColor Cyan
+Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键安装 (v1.6.1 免常驻版) ===" -ForegroundColor Cyan
 
 $RunDir = Join-Path $env:LOCALAPPDATA "RapooDeskBoxWidget"
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
@@ -18,7 +18,7 @@ if (Test-Path (Join-Path $RepoDir "rapoo-probe.exe")) {
     Write-Host "[1/3] 部署 rapoo-probe.exe 到 $RunDir ..." -ForegroundColor Yellow
     Copy-Item (Join-Path $RepoDir "rapoo-probe.exe") $ExeDst -Force
 } else {
-    Write-Host "[1/3] 下载 rapoo-probe.exe (v1.6.0)..." -ForegroundColor Yellow
+    Write-Host "[1/3] 下载 rapoo-probe.exe (v1.6.1)..." -ForegroundColor Yellow
     Invoke-WebRequest -Uri "https://github.com/jiohao-dev/deskbox-rapoo-mouse-widget/releases/latest/download/rapoo-probe.exe" -OutFile $ExeDst -UseBasicParsing
 }
 
@@ -42,3 +42,4 @@ Write-Host ""
 Write-Host "完成！请在 DeskBox「格子工坊」窗口点击顶部的【放到桌面】按钮导入卡片。" -ForegroundColor Green
 Write-Host "随后请在卡片右键 → 设置 中选择 $ExeDst ，并在 DeskBox 权限设置中允许一次「命令执行」。" -ForegroundColor Yellow
 Write-Host "产品图直接从雷柏官网加载，授权后约 4 秒内自动显示数据，无后台常驻进程。" -ForegroundColor Yellow
+

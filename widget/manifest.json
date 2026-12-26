@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "author": "zjh20031027",
   "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网，配合轻量只读小工具 rapoo-probe.exe 按需读取鼠标数据（无后台常驻进程）。",
   "origin": "community",
@@ -34,9 +34,6 @@
     "m_summary": "首次需在权限中允许命令执行",
     "m_updated": "--:--:--",
     "m_probeRaw": ""
-  },
-  "script": {
-    "entry": "logic.js"
   },
   "capsule": {
     "glyph": "🖱️",
