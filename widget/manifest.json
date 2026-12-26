@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "zjh20031027",
   "description": "雷柏鼠标实时状态卡片：配合本仓库的 rapoo-daemon.exe 使用，产品图直接加载雷柏官网图片，自动识别型号、电量与 DPI/回报率/配置名。",
   "origin": "community",
@@ -76,7 +76,7 @@
     "m_banner": {
       "type": "Card",
       "tone": "subtle",
-      "padding": "4,8,4,8",
+      "padding": "3,8,3,8",
       "spacing": 2,
       "tooltip": "点击打开雷柏官方网页驱动",
       "onClick": {
@@ -89,24 +89,27 @@
     },
     "m_hero": {
       "type": "Grid",
-      "columns": "*,Auto",
+      "columns": "*,Auto,Auto,*",
       "rows": "Auto",
-      "spacing": 8,
+      "spacing": 14,
       "children": [
+        "m_sp_left",
         "m_info",
-        "m_img_wrap"
+        "m_img_wrap",
+        "m_sp_right"
       ]
     },
     "m_info": {
       "type": "Stack",
-      "column": 0,
       "spacing": 3,
       "verticalAlignment": "center",
+      "horizontalAlignment": "left",
       "children": [
         "m_brand",
         "m_model",
         "m_conn_row"
-      ]
+      ],
+      "column": 1
     },
     "m_brand": {
       "type": "Text",
@@ -149,9 +152,8 @@
     },
     "m_img_wrap": {
       "type": "Stack",
-      "column": 1,
-      "spacing": 0,
-      "horizontalAlignment": "right",
+      "spacing": 1,
+      "horizontalAlignment": "center",
       "onClick": {
         "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
@@ -159,12 +161,13 @@
       "children": [
         "m_img_stack",
         "m_bat_row"
-      ]
+      ],
+      "column": 2
     },
     "m_img_stack": {
       "type": "ZStack",
-      "width": 98,
-      "height": 82,
+      "width": 80,
+      "height": 78,
       "children": [
         "m_img_placeholder",
         "m_img_dynamic"
@@ -175,7 +178,7 @@
       "columns": "Auto,Auto",
       "rows": "Auto",
       "spacing": 3,
-      "horizontalAlignment": "right",
+      "horizontalAlignment": "center",
       "children": [
         "m_bat_icon",
         "m_bat_text"
@@ -363,8 +366,8 @@
     "m_img_dynamic": {
       "type": "Image",
       "src": "${state.m_img}",
-      "width": 98,
-      "height": 82,
+      "width": 80,
+      "height": 78,
       "stretch": "uniform",
       "tooltip": "点击打开雷柏官方网页驱动",
       "when": "${state.m_img != ''}"
@@ -376,6 +379,16 @@
       "horizontalAlignment": "center",
       "verticalAlignment": "center",
       "when": "${state.m_img == ''}"
+    },
+    "m_sp_left": {
+      "type": "Spacer",
+      "column": 0,
+      "width": 0
+    },
+    "m_sp_right": {
+      "type": "Spacer",
+      "column": 3,
+      "width": 0
     }
   },
   "minAppVersion": "1.6.3",
