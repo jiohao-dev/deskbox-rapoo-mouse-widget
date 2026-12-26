@@ -34,9 +34,6 @@
     "m_summary": "等待同步",
     "m_updated": "--:--:--"
   },
-  "script": {
-    "entry": "logic.js"
-  },
   "capsule": {
     "glyph": "🖱️",
     "title": "雷柏 ${state.m_model}",
