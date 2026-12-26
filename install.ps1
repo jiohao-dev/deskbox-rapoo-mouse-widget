@@ -22,9 +22,9 @@ if (-not (Test-Path $pyW)) { $pyW = $pyExe }
 Write-Host "[1/4] 安装 Python 依赖 (hidapi, psutil)..."
 & $pyExe -m pip install --quiet hidapi psutil
 
-# 2. 复制守护进程到本地运行目录
+# 2. 复制守护进程与产品图到本地运行目录
 $RunDir = Join-Path $env:LOCALAPPDATA "PeripheralHub-RapooWidget"
-Write-Host "[2/4] 部署守护进程到 $RunDir ..."
+Write-Host "[2/4] 部署守护进程与产品图到 $RunDir ..."
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $RunDir "backend") | Out-Null
 Copy-Item (Join-Path $RepoDir "deskbox_daemon.py") $RunDir -Force
@@ -47,7 +47,7 @@ $Shortcut.Save()
 
 # 立即启动守护进程
 Get-CimInstance Win32_Process -Filter "Name like 'python%'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*PeripheralHub-RapooWidget*deskbox_daemon.py*" -or $_.CommandLine -like "*RapooWidget*deskbox_daemon.py*" } |
+    Where-Object { $_.CommandLine -like "*PeripheralHub-RapooWidget*deskbox_daemon.py*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Process -FilePath $pyW -ArgumentList "`"$(Join-Path $RunDir 'deskbox_daemon.py')`"" -WorkingDirectory $RunDir -WindowStyle Hidden
 
@@ -63,10 +63,9 @@ $PkgPath = Join-Path $RepoDir "rapoo-mouse.dbxwidget"
 if ($dbxExe) {
     & $dbxExe $PkgPath
     Write-Host ""
-    Write-Host "部署完成！请在弹出的 DeskBox「格子工坊」预览窗口中点击右下角【添加】/【安装】将卡片放到桌面。" -ForegroundColor Green
-    Write-Host "产品图默认从 GitHub 加载。若想完全离线显示：右键卡片 -> 设置 -> 将「产品图资源前缀」改为：" -ForegroundColor Yellow
-    Write-Host "    $((Join-Path $RunDir 'images').Replace('\','/'))/" -ForegroundColor Yellow
-    Write-Host "官方驱动地址默认为 https://hub.rapoo.cn/ ，也可在卡片设置中改为本地官方驱动 .lnk 路径。" -ForegroundColor Yellow
+    Write-Host "部署完成！请在弹出的 DeskBox「格子工坊」预览窗口中点击【添加】将卡片放到桌面。" -ForegroundColor Green
+    Write-Host "守护进程会在约 10 秒内自动把产品图复制到卡片目录并推送实时数据（也可重开一次卡片立即生效）。" -ForegroundColor Yellow
+    Write-Host "默认点击卡片打开 https://hub.rapoo.cn/ ，可在卡片右键【设置】中修改官方驱动地址。" -ForegroundColor Yellow
 } else {
     Write-Warning "未自动找到 DeskBox.exe。请手动双击 rapoo-mouse.dbxwidget 文件导入卡片。"
 }

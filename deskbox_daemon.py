@@ -61,6 +61,29 @@ def find_mouse_widget():
     return fallback
 
 
+def ensure_widget_images(widget_id):
+    """Copy bundled product PNGs from ./images into the widget directory so local Image.src works."""
+    img_src_dir = os.path.join(BASE_DIR, "images")
+    if not os.path.isdir(img_src_dir) or not widget_id:
+        return
+    wdir = os.path.join(WIDGETS_ROOT, widget_id)
+    if not os.path.isdir(wdir):
+        return
+    try:
+        for fn in os.listdir(img_src_dir):
+            if not fn.lower().endswith(".png"):
+                continue
+            src = os.path.join(img_src_dir, fn)
+            dst = os.path.join(wdir, fn)
+            try:
+                if not os.path.isfile(dst) or os.path.getsize(dst) != os.path.getsize(src):
+                    shutil.copyfile(src, dst)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def push_widget(widget_id, kv):
     cmd = [DESKBOX_EXE, "widget", "push", "--id", widget_id]
     for k, v in kv.items():
@@ -528,14 +551,17 @@ def main():
     widget_id = None
     last_lookup = 0.0
     last_pushed_wid = None
+    synced_images = set()
     while True:
         t0 = time.time()
         if widget_id is None or t0 - last_lookup >= 10.0:
             wid = find_mouse_widget()
             last_lookup = t0
-            if wid != widget_id:
-                widget_id = wid
+            widget_id = wid
         if widget_id:
+            if widget_id not in synced_images:
+                ensure_widget_images(widget_id)
+                synced_images.add(widget_id)
             force = (widget_id != last_pushed_wid)
             pusher.poll_and_push(widget_id, force=force)
             last_pushed_wid = widget_id

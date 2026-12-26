@@ -34,6 +34,9 @@
     "m_summary": "等待同步",
     "m_updated": "--:--:--"
   },
+  "script": {
+    "entry": "logic.js"
+  },
   "capsule": {
     "glyph": "🖱️",
     "title": "雷柏 ${state.m_model}",
@@ -45,7 +48,7 @@
       "icon": "external-link",
       "tooltip": "打开官方驱动面板",
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       }
     }
@@ -77,7 +80,7 @@
       "spacing": 2,
       "tooltip": "点击打开雷柏官方网页驱动",
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       },
       "children": [
@@ -150,7 +153,7 @@
       "spacing": 0,
       "horizontalAlignment": "right",
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       },
       "children": [
@@ -208,7 +211,7 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       },
       "children": [
@@ -239,7 +242,7 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       },
       "children": [
@@ -270,7 +273,7 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       },
       "children": [
@@ -352,13 +355,13 @@
       "variant": "accent",
       "horizontalAlignment": "stretch",
       "onClick": {
-        "type": "url.open",
+        "type": "launcher.open",
         "url": "${$settings.officialDriverUrl}"
       }
     },
     "m_img_dynamic": {
       "type": "Image",
-      "src": "${$settings.imageBaseUrl}${state.m_img}",
+      "src": "${state.m_img}",
       "width": 98,
       "height": 82,
       "stretch": "uniform",
@@ -375,14 +378,7 @@
       "type": "text",
       "label": "官方驱动面板地址",
       "default": "https://hub.rapoo.cn/",
-      "description": "点击卡片时打开的官方驱动地址（可改成本地 A_HUB 路径）"
-    },
-    {
-      "key": "imageBaseUrl",
-      "type": "text",
-      "label": "产品图资源前缀",
-      "default": "https://raw.githubusercontent.com/zjh20031027/deskbox-rapoo-mouse-widget/main/images/",
-      "description": "产品图在线目录 URL（末尾带 /），也可改为本地 images 文件夹路径加 /"
+      "description": "点击卡片横幅或图片时打开的雷柏官方驱动地址"
     }
   ]
 }
