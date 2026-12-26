@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：配合本仓库的 rapoo-daemon.exe 使用，产品图直接加载雷柏官网图片，自动识别型号、电量与 DPI/回报率/配置名。",
+  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网，配合轻量只读小工具 rapoo-probe.exe 按需读取鼠标数据（无后台常驻进程）。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -23,16 +23,17 @@
     "m_battery": "--",
     "m_batColor": "muted",
     "m_charging": false,
-    "m_status": "等待守护程序",
+    "m_status": "等待读取数据",
     "m_dpi": "--",
     "m_dpiColor": "muted",
     "m_rate": "--",
     "m_rateColor": "muted",
     "m_mode": "--",
-    "m_config": "请先运行 rapoo-daemon.exe",
+    "m_config": "等待读取数据",
     "m_fw": "--",
-    "m_summary": "请运行 rapoo-daemon.exe 同步数据",
-    "m_updated": "--:--:--"
+    "m_summary": "首次需在权限中允许命令执行",
+    "m_updated": "--:--:--",
+    "m_probeRaw": ""
   },
   "script": {
     "entry": "logic.js"
@@ -402,6 +403,53 @@
       "label": "官方驱动面板地址",
       "default": "https://hub.rapoo.cn/",
       "description": "点击卡片横幅或图片时打开的雷柏官方驱动地址"
+    },
+    {
+      "key": "probePath",
+      "type": "file",
+      "label": "数据读取器 rapoo-probe.exe 路径",
+      "default": "",
+      "description": "选择 rapoo-probe.exe 的文件路径（卡片每 4 秒调用一次读取型号、电量、DPI，调用完自动退出，不留后台进程；导入后请在这里选择一次）",
+      "filters": [
+        {
+          "name": "Executable",
+          "extensions": [
+            "exe"
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "rapooProbe",
+      "type": "command",
+      "executable": "${$settings.probePath}",
+      "arguments": [],
+      "intervalMs": 4000,
+      "timeoutMs": 8000,
+      "stateKey": "m_probeRaw",
+      "stateMap": {
+        "m_online": "$.m_online",
+        "m_model": "$.m_model",
+        "m_img": "$.m_img",
+        "m_conn": "$.m_conn",
+        "m_connText": "$.m_connText",
+        "m_connIcon": "$.m_connIcon",
+        "m_connTone": "$.m_connTone",
+        "m_connColor": "$.m_connColor",
+        "m_battery": "$.m_battery",
+        "m_batColor": "$.m_batColor",
+        "m_charging": "$.m_charging",
+        "m_dpi": "$.m_dpi",
+        "m_dpiColor": "$.m_dpiColor",
+        "m_rate": "$.m_rate",
+        "m_rateColor": "$.m_rateColor",
+        "m_config": "$.m_config",
+        "m_mode": "$.m_mode",
+        "m_summary": "$.m_summary",
+        "m_updated": "$.m_updated"
+      }
     }
   ]
 }
