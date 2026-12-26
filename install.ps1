@@ -1,58 +1,41 @@
-﻿# 雷柏鼠标 DeskBox 原生卡片 - 一键部署脚本
-# 右键 "使用 PowerShell 运行"（若提示执行策略限制，可在 PowerShell 中运行: powershell -ExecutionPolicy Bypass -File .\install.ps1）
+﻿# 雷柏鼠标 DeskBox 卡片 - 一键安装脚本 (v1.4.0)
+# 无需安装 Python！使用打包好的 rapoo-daemon.exe 运行数据推送。
+# 在 PowerShell 中运行: powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 $ErrorActionPreference = "Stop"
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键部署 ===" -ForegroundColor Cyan
+Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键安装 (v1.4.0) ===" -ForegroundColor Cyan
 
-# 1. 检查 Python
-$python = Get-Command python -ErrorAction SilentlyContinue
-if (-not $python) {
-    $python = Get-Command py -ErrorAction SilentlyContinue
-}
-if (-not $python) {
-    Write-Error "未找到 Python，请先安装 Python 3.10+ (https://www.python.org/downloads/) 并勾选 Add to PATH。"
-    exit 1
-}
-$pyExe = $python.Source
-$pyW = $pyExe -replace 'python\.exe$', 'pythonw.exe'
-if (-not (Test-Path $pyW)) { $pyW = $pyExe }
-
-Write-Host "[1/4] 安装 Python 依赖 (hidapi, psutil)..."
-& $pyExe -m pip install --quiet hidapi psutil
-
-# 2. 复制守护进程与产品图到本地运行目录
-$RunDir = Join-Path $env:LOCALAPPDATA "PeripheralHub-RapooWidget"
-Write-Host "[2/4] 部署守护进程与产品图到 $RunDir ..."
+# 1. 找到 rapoo-daemon.exe（优先使用 exe 而非 Python 脚本）
+$RunDir = Join-Path $env:LOCALAPPDATA "RapooDeskBoxWidget"
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $RunDir "backend") | Out-Null
-Copy-Item (Join-Path $RepoDir "deskbox_daemon.py") $RunDir -Force
-Copy-Item (Join-Path $RepoDir "backend\*.py") (Join-Path $RunDir "backend") -Force
-Copy-Item (Join-Path $RepoDir "backend\rapoo_models.json") (Join-Path $RunDir "backend") -Force
-Copy-Item (Join-Path $RepoDir "images") $RunDir -Recurse -Force
+$ExeSrc = Join-Path $RepoDir "rapoo-daemon.exe"
+$ExeDst = Join-Path $RunDir "rapoo-daemon.exe"
 
-# 3. 创建开机自启快捷方式（无窗口运行）
-Write-Host "[3/4] 配置开机自启..."
-$StartupDir = [Environment]::GetFolderPath("Startup")
-$LnkPath = Join-Path $StartupDir "RapooDeskBoxWidget.lnk"
-$WshShell = New-Object -ComObject WScript.Shell
-$Shortcut = $WshShell.CreateShortcut($LnkPath)
-$Shortcut.TargetPath = $pyW
-$Shortcut.Arguments = "`"$(Join-Path $RunDir 'deskbox_daemon.py')`""
-$Shortcut.WorkingDirectory = $RunDir
-$Shortcut.WindowStyle = 7
-$Shortcut.Description = "雷柏鼠标 DeskBox 卡片后台推送守护进程"
-$Shortcut.Save()
+if (-not (Test-Path $ExeSrc)) {
+    # 若本地解压包未包含 exe，从 GitHub 最新 Release 下载
+    Write-Host "[1/3] 本地未找到 rapoo-daemon.exe，正在从 GitHub 下载..." -ForegroundColor Yellow
+    $ExeSrc = $ExeDst
+    Invoke-WebRequest -Uri "https://github.com/jiohao-dev/deskbox-rapoo-mouse-widget/releases/latest/download/rapoo-daemon.exe" -OutFile $ExeDst -UseBasicParsing
+}
 
-# 立即启动守护进程
-Get-CimInstance Win32_Process -Filter "Name like 'python%'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*PeripheralHub-RapooWidget*deskbox_daemon.py*" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Start-Process -FilePath $pyW -ArgumentList "`"$(Join-Path $RunDir 'deskbox_daemon.py')`"" -WorkingDirectory $RunDir -WindowStyle Hidden
+Write-Host "[1/3] 部署守护程序到 $RunDir ..."
+if ($ExeSrc -ne $ExeDst) {
+    # Stop existing running daemon before overwrite
+    Get-Process -Name "rapoo-daemon" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    Copy-Item $ExeSrc $ExeDst -Force
+}
 
-# 4. 导入卡片包
-Write-Host "[4/4] 正在用 DeskBox 打开模板包..."
+# 2. 启动守护程序并设置开机自启
+Write-Host "[2/3] 启动守护程序并配置开机自启..." -ForegroundColor Green
+& $ExeDst --autostart
+Start-Process -FilePath $ExeDst -WorkingDirectory $RunDir -WindowStyle Hidden
+Start-Sleep -Seconds 3
+
+# 3. 导入卡片模板
+Write-Host "[3/3] 用 DeskBox 打开模板包..." -ForegroundColor Green
 $dbxExe = @(
     "$env:ProgramFiles\DeskBox\DeskBox.exe",
     "${env:ProgramFiles(x86)}\DeskBox\DeskBox.exe",
@@ -60,12 +43,23 @@ $dbxExe = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 $PkgPath = Join-Path $RepoDir "rapoo-mouse.dbxwidget"
-if ($dbxExe) {
-    & $dbxExe $PkgPath
+if (-not (Test-Path $PkgPath)) {
+    Write-Host "当前目录未找到 rapoo-mouse.dbxwidget，正在从 GitHub Release 下载..." -ForegroundColor Yellow
+    try {
+        Invoke-WebRequest -Uri "https://github.com/jiohao-dev/deskbox-rapoo-mouse-widget/releases/latest/download/rapoo-mouse.dbxwidget" -OutFile $PkgPath -UseBasicParsing
+    } catch {
+        Write-Warning "下载模板失败，请手动从 Release 下载 rapoo-mouse.dbxwidget"
+    }
+}
+if (Test-Path $PkgPath) {
+    if ($dbxExe) {
+        & $dbxExe $PkgPath
+    } else {
+        Start-Process $PkgPath
+    }
     Write-Host ""
-    Write-Host "部署完成！请在弹出的 DeskBox「格子工坊」预览窗口中点击【添加】将卡片放到桌面。" -ForegroundColor Green
-    Write-Host "守护进程会在约 10 秒内自动把产品图复制到卡片目录并推送实时数据（也可重开一次卡片立即生效）。" -ForegroundColor Yellow
-    Write-Host "默认点击卡片打开 https://hub.rapoo.cn/ ，可在卡片右键【设置】中修改官方驱动地址。" -ForegroundColor Yellow
+    Write-Host "完成！请在 DeskBox「格子工坊」预览窗口点击【添加/安装】将卡片放到桌面。" -ForegroundColor Green
+    Write-Host "守护程序会自动把 77 张产品图复制到卡片目录并推送你的鼠标型号、电量、DPI、回报率（约 10 秒内生效）。" -ForegroundColor Yellow
 } else {
-    Write-Warning "未自动找到 DeskBox.exe。请手动双击 rapoo-mouse.dbxwidget 文件导入卡片。"
+    Write-Warning "当前目录未找到 rapoo-mouse.dbxwidget，请手动下载后双击导入。"
 }

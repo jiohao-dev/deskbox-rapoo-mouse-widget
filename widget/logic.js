@@ -1,2 +1,1 @@
-// Rapoo Mouse DeskBox Widget
-export function onInit(ctx) {}
+// Rapoo Mouse DeskBox Widget (companion daemon: rapoo-daemon.exe)

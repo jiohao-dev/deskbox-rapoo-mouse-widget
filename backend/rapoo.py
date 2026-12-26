@@ -52,6 +52,9 @@ def detect_rapoo_mouse():
 
     Uses the official web-driver PID map.  Each mouse manifest has two PIDs:
     the first is the USB-cable PID and the second is the 2.4G dongle PID.
+    If a RAPOO HID device (VID 0x24AE) is connected but its PID is not in the
+    model map, returns an 'Unknown_<hexpid>' record so callers never fall back
+    to a fake hardcoded model name.
     """
     meta = load_rapoo_models()
     pid_map = meta.get("pidMap", {})
@@ -59,16 +62,35 @@ def detect_rapoo_mouse():
     try:
         for d in hid.enumerate(0x24AE):
             pid = d.get("product_id")
-            if pid is None or str(pid) not in pid_map:
+            if pid is None:
                 continue
-            rec = present.setdefault(pid, {"has_cmd": False})
+            rec = present.setdefault(pid, {"has_cmd": False, "has_ff": False, "product_string": d.get("product_string") or ""})
             if d.get("usage_page") == 0xFF00 and d.get("usage") == 0x0E:
                 rec["has_cmd"] = True
+            if d.get("usage_page") == 0xFF00:
+                rec["has_ff"] = True
     except Exception:
         return None
-    if not present:
+    # Only keep PIDs from model map or PIDs that expose vendor-defined FF00 usage
+    known = {p: rec for p, rec in present.items() if str(p) in pid_map}
+    if not known:
+        # Check whether a Rapoo vendor-defined interface is plugged in (not just a keyboard/mouse generic collection)
+        # Check whether a Rapoo mouse command interface (usage_page 0xFF00, usage 0x0E) is present.
+        # This avoids mistaking a RAPOO keyboard (same VID 0x24AE) for a mouse.
+        cand = [p for p, rec in present.items() if rec.get("has_cmd")]
+        if cand:
+            pid = sorted(cand, key=lambda p: (not present[p].get("has_cmd"), p))[0]
+            return {
+                "model": f"雷柏鼠标 ({hex(pid).upper().replace('0X', '0x')})",
+                "pid": pid,
+                "driver": "Unknown",
+                "image": "vt3_max_v2.png",
+                "wired": False,
+                "wireless": True,
+                "unknownPid": True,
+            }
         return None
-    pid = next((p for p, rec in present.items() if rec.get("has_cmd")), next(iter(present)))
+    pid = next((p for p, rec in known.items() if rec.get("has_cmd")), next(iter(known)))
     model = pid_map.get(str(pid))
     info = dict(meta.get("models", {}).get(model, {}))
     info["model"] = model

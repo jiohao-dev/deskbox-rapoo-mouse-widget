@@ -1,11 +1,10 @@
-"""雷柏鼠标 DeskBox 原生卡片 —— 后台实时推送守护进程（无窗口运行，可开机自启）
+"""雷柏鼠标 DeskBox 原生卡片 —— 后台实时推送守护进程 v1.4.0（免 Python 单文件 exe 版本）
 
-工作原理：
-- 不依赖任何桌面软件窗口，通过 HID 直连雷柏鼠标/接收器（VID 0x24AE）。
-- 优先监听接收器的 report 7 状态广播（约每 3 秒一帧，含 DPI / 回报率 / 配置索引 / 电量），
-  只有数据变化时才调用 `DeskBox.exe widget push` 推送，平时几乎零 CPU 占用。
-- 官方 A_HUB 桌面端运行时自动让出状态广播通道，改为低频读取 EEPROM（每 2 秒）。
-- 兼容旧款协议（如 VT9 Pro 0x185A，无 feature 通道），仅监听 0xBB 广播帧读取电量。
+- 内嵌 77 款雷柏鼠标型号表与全部产品图（打包进 exe），启动时自动把图片复制到已安装的卡片目录。
+- 每次复制新图片后强制刷新卡片图片缓存（先推空图片名再推真实文件名），保证图片立即显示。
+- 未识别到雷柏鼠标时显示「未检测到雷柏鼠标」，不再显示默认的假型号 VT3 MAX V2。
+- 型号库中未收录的雷柏鼠标（VID 0x24AE 命令通道）显示真实 PID，方便用户反馈。
+- 低耗事件驱动：监听接收器 report 7 状态广播，值变化才推送；官方 A_HUB 桌面端运行时自动让出通道。
 """
 import json
 import os
@@ -14,12 +13,33 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 
 if getattr(sys, "frozen", False):
-    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+    BUNDLE_DIR = sys._MEIPASS  # PyInstaller temp extraction dir (contains bundled images/ and rapoo_models.json)
+    EXE_DIR = os.path.dirname(os.path.abspath(sys.executable))
 else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(BASE_DIR, "backend"))
+    BUNDLE_DIR = os.path.dirname(os.path.abspath(__file__))
+    EXE_DIR = BUNDLE_DIR
+
+sys.path.insert(0, os.path.join(EXE_DIR, "backend"))
+sys.path.insert(0, BUNDLE_DIR)
+if not os.path.isfile(os.path.join(EXE_DIR, "backend", "rapoo.py")) and os.path.isdir(os.path.join(BUNDLE_DIR, "backend")):
+    sys.path.insert(0, os.path.join(BUNDLE_DIR, "backend"))
+if os.path.isfile(os.path.join(BUNDLE_DIR, "rapoo_models.json")):
+    os.environ["PERIPHERALHUB_RAPOO_MODELS"] = os.path.join(BUNDLE_DIR, "rapoo_models.json")
+
+RUN_DIR = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "RapooDeskBoxWidget")
+LOG_FILE = os.path.join(RUN_DIR, "daemon.log")
+
+
+def log(msg):
+    try:
+        os.makedirs(RUN_DIR, exist_ok=True)
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
+    except Exception:
+        pass
 
 
 def _find_deskbox_exe():
@@ -62,13 +82,14 @@ def find_mouse_widget():
 
 
 def ensure_widget_images(widget_id):
-    """Copy bundled product PNGs from ./images into the widget directory so local Image.src works."""
-    img_src_dir = os.path.join(BASE_DIR, "images")
+    """Copy bundled product PNGs into widget dir; returns True if any file was newly copied or updated."""
+    img_src_dir = os.path.join(BUNDLE_DIR, "images")
     if not os.path.isdir(img_src_dir) or not widget_id:
-        return
+        return False
     wdir = os.path.join(WIDGETS_ROOT, widget_id)
     if not os.path.isdir(wdir):
-        return
+        return False
+    changed = False
     try:
         for fn in os.listdir(img_src_dir):
             if not fn.lower().endswith(".png"):
@@ -78,10 +99,12 @@ def ensure_widget_images(widget_id):
             try:
                 if not os.path.isfile(dst) or os.path.getsize(dst) != os.path.getsize(src):
                     shutil.copyfile(src, dst)
-            except Exception:
-                pass
-    except Exception:
-        pass
+                    changed = True
+            except Exception as e:
+                log(f"copy image {fn} failed: {e}")
+    except Exception as e:
+        log(f"ensure_widget_images err: {e}")
+    return changed
 
 
 def push_widget(widget_id, kv):
@@ -90,8 +113,8 @@ def push_widget(widget_id, kv):
         cmd += ["--set", f"{k}={v}"]
     try:
         subprocess.run(cmd, capture_output=True, timeout=8, creationflags=CREATE_NO_WINDOW)
-    except Exception:
-        pass
+    except Exception as e:
+        log(f"push_widget err: {e}")
 
 
 class MousePusher:
@@ -141,7 +164,7 @@ class MousePusher:
                 info = detect_rapoo_mouse()
                 if info:
                     driver = info.get("driver")
-                    if driver == "Legacy" or self._official_driver_running():
+                    if driver in ("Legacy", "Unknown") or self._official_driver_running():
                         res = read_battery_frame(info.get("pid"), timeout=4.0)
                         if res and res.get("battery") is not None:
                             self.bat_battery = int(res["battery"])
@@ -287,11 +310,10 @@ class MousePusher:
         return name
 
     def _poll_vt_metrics(self, dev, info):
-        """Fallback: config index + two 16-byte EEPROM reads (26-byte single read is rejected as BUSY)."""
-        cfg_b = dev.read_eeprom([12, 1, 0, 0], 1, retries=3, timeout=0.5)
+        cfg_b = dev.read_eeprom([12, 1, 0, 0], 1, retries=2, timeout=0.4)
         cfg_idx = cfg_b[0] if cfg_b and 0 <= cfg_b[0] <= 7 else 0
-        c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 16, retries=3, timeout=0.6)
-        c2 = dev.read_eeprom(dev.slot_addr(cfg_idx, 656), 16, retries=3, timeout=0.6)
+        c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 16, retries=2, timeout=0.5)
+        c2 = dev.read_eeprom(dev.slot_addr(cfg_idx, 656), 16, retries=2, timeout=0.5)
         if not c1 or len(c1) < 2 or not c2:
             raise RuntimeError("empty config chunk")
         rr_val = c1[0]
@@ -312,14 +334,18 @@ class MousePusher:
         cmp_old.pop("m_updated", None)
         cmp_new = dict(values)
         cmp_new.pop("m_updated", None)
-        if cmp_new != cmp_old or force:
+        now = time.time()
+        # Periodic heartbeat push every 15s ensures recovery after DeskBox restarts / reloads its state.
+        last_push = getattr(self, "_last_actual_push_time", 0.0)
+        if cmp_new != cmp_old or force or (now - last_push >= 15.0):
             push_widget(widget_id, values)
             self.last_values = values
+            self._last_actual_push_time = now
             return True
         return False
 
     def _build_values(self, info, dpi, rr_hz, name, bat, charging, summary=None):
-        model = info.get("model") or "VT3 MAX V2"
+        model = info.get("model") or "雷柏鼠标"
         image = info.get("image") or "vt3_max_v2.png"
         wired = bool(info.get("wired"))
         conn_text = "USB 有线" if wired else "无线 2.4G"
@@ -350,29 +376,34 @@ class MousePusher:
             "m_updated": time.strftime("%H:%M:%S"),
         }
 
-    def _legacy_values(self, info):
-        model = info.get("model") or "VT9 Pro"
+    def _battery_only_values(self, info, reason="仅显示电量"):
+        """For Legacy / non-nrf54L / Unknown protocols: show correct model, image, connection and battery."""
+        model = info.get("model") or "雷柏鼠标"
         wired = bool(info.get("wired"))
         conn_text = "USB 有线" if wired else "无线 2.4G"
         conn_icon = "link" if wired else "wifi"
         if self.bat_pid == info.get("pid") and self.bat_battery is not None:
-            bat = self.bat_battery
-            charging = bool(self.bat_charging)
+            bat = str(self.bat_battery)
+            bat_color = self._battery_color(self.bat_battery, bool(self.bat_charging))
+            charging = "true" if self.bat_charging else "false"
+            summary = f"{model} · {conn_text}"
         else:
-            bat = 0
-            charging = False
+            bat = "--"
+            bat_color = "muted"
+            charging = "false"
+            summary = f"{model} · {conn_text} · {reason}"
         return {
             "m_online": "true",
             "m_model": model,
-            "m_img": info.get("image") or "vt9_pro.png",
+            "m_img": info.get("image") or "vt3_max_v2.png",
             "m_conn": "wired" if wired else "wireless",
             "m_connText": conn_text,
             "m_connIcon": conn_icon,
             "m_connTone": "emerald",
             "m_connColor": "success",
-            "m_battery": str(bat),
-            "m_batColor": self._battery_color(bat if bat else None, charging),
-            "m_charging": "true" if charging else "false",
+            "m_battery": bat,
+            "m_batColor": bat_color,
+            "m_charging": charging,
             "m_status": conn_text,
             "m_dpi": "--",
             "m_dpiColor": "muted",
@@ -381,7 +412,7 @@ class MousePusher:
             "m_rateColor": "muted",
             "m_config": "--",
             "m_mode": "--",
-            "m_summary": f"{model} · {conn_text}",
+            "m_summary": summary,
             "m_updated": time.strftime("%H:%M:%S"),
         }
 
@@ -394,26 +425,40 @@ class MousePusher:
                     self._close_listener()
                     self._reconnect()
                     self.info = None
+                    # Always push disconnected state on startup or state change so stale default model never lingers.
                     now = time.time()
-                    if self.last_seen and now - self.last_seen >= 4.0 and not self.offline_pushed:
+                    if not self.offline_pushed:
                         push_widget(widget_id, {
-                            "m_online": "false", "m_status": "未连接 / 休眠",
-                            "m_connText": "未连接 / 休眠", "m_connTone": "danger", "m_connColor": "danger",
-                            "m_batColor": "muted",
+                            "m_online": "false", "m_model": "未检测到雷柏鼠标",
+                            "m_status": "未连接 / 请运行守护程序或检查接收器",
+                            "m_connText": "未连接", "m_connIcon": "wifi", "m_connTone": "default", "m_connColor": "muted",
+                            "m_battery": "--", "m_batColor": "muted", "m_charging": "false",
+                            "m_dpi": "--", "m_dpiColor": "muted",
+                            "m_rate": "--", "m_rateColor": "muted",
+                            "m_config": "--", "m_mode": "--",
+                            "m_summary": "未检测到雷柏鼠标",
                             "m_updated": time.strftime("%H:%M:%S"),
                         })
                         self.offline_pushed = True
+                        self.last_values = None
                     return False
 
                 self.last_seen = time.time()
                 self.offline_pushed = False
                 self.info = info
+                driver = info.get("driver") or "VT_nrf54L"
 
-                if info.get("driver") == "Legacy":
+                # Non-nrf54L or Unknown protocols: do NOT touch nrf54L EEPROM offsets (prevents reconnect loops
+                # and false model data). Show correct model, image, connection & battery from broadcast.
+                if driver != "VT_nrf54L":
                     self._close_listener()
                     if self.dev is not None:
                         self._reconnect()
-                    self._push_values(widget_id, self._legacy_values(info), force=force)
+                    reason = "新协议设备 · 仅电量" if driver == "Unknown" else (
+                        "Legacy 协议 · 仅电量" if driver == "Legacy" else f"{driver} · 仅电量"
+                    )
+                    vals = self._battery_only_values(info, reason=reason)
+                    self._push_values(widget_id, vals, force=force)
                     return True
 
                 dev = self._ensure_vt_dev(info)
@@ -446,7 +491,13 @@ class MousePusher:
                     if not force and self.last_values is not None and now - self.last_poll_time < 3.0:
                         return True
                     self.last_poll_time = now
-                    m = self._poll_vt_metrics(dev, info)
+                    try:
+                        m = self._poll_vt_metrics(dev, info)
+                    except Exception:
+                        # Fall back to battery-only display instead of crashing loop
+                        vals = self._battery_only_values(info, reason="读取参数中")
+                        self._push_values(widget_id, vals, force=force)
+                        return True
                     rr_val, dpi = m["rpt"], m["dpi"]
                     if rr_val not in self.VALID_RR or dpi < 50:
                         if self.last_values:
@@ -464,13 +515,14 @@ class MousePusher:
                 if frame:
                     self.last_frame_time = time.time()
                     cfg_idx = frame["cfg"] if 0 <= frame["cfg"] <= 7 else 0
-                    name = self._get_config_name(dev, cfg_idx)
                     dpi, rr_val = frame["dpi"], frame["rpt"]
                     if rr_val not in self.VALID_RR or dpi < 50:
                         if self.last_values:
                             return True
                         m = self._poll_vt_metrics(dev, info)
-                        dpi, rr_val, name = m["dpi"], m["rpt"], m["name"]
+                        dpi, rr_val = m["dpi"], m["rpt"]
+                        cfg_idx = m["cfg"]
+                    name = self._get_config_name(dev, cfg_idx)
                     rr_hz = self.VALID_RR.get(rr_val, 1000)
                     bat = frame["battery"] if frame["battery"] is not None and 0 <= frame["battery"] <= 100 else 0
                     charging = bool(frame["charging"])
@@ -497,44 +549,38 @@ class MousePusher:
                             values = self._build_values(info, dpi, rr_hz, m["name"], bat, charging)
                             self._push_values(widget_id, values, force=force)
                     except Exception:
-                        pass
+                        vals = self._battery_only_values(info, reason="等待同步参数")
+                        self._push_values(widget_id, vals, force=force)
                 return True
-            except Exception:
+            except Exception as e:
+                log(f"poll_and_push err: {e}\n{traceback.format_exc()[-600:]}")
                 self._reconnect()
                 self._close_listener()
                 if self.info:
-                    model = self.info.get("model") or "VT3 MAX V2"
-                    wired = bool(self.info.get("wired"))
-                    conn_text = "USB 有线" if wired else "无线 2.4G"
-                    last = self.last_values or {}
-                    base = {
-                        "m_online": "true",
-                        "m_model": model,
-                        "m_img": self.info.get("image") or "vt3_max_v2.png",
-                        "m_conn": "wired" if wired else "wireless",
-                        "m_connText": conn_text,
-                        "m_connIcon": "link" if wired else "wifi",
-                        "m_connTone": "emerald",
-                        "m_connColor": "success",
-                        "m_updated": time.strftime("%H:%M:%S"),
-                    }
-                    if last.get("m_model") == model and last.get("m_dpi") not in (None, "--"):
-                        for k in ("m_dpi", "m_dpiColor", "m_rate", "m_rateColor", "m_rateFull",
-                                  "m_config", "m_mode", "m_summary", "m_battery", "m_batColor", "m_charging", "m_status"):
-                            if k in last:
-                                base[k] = last[k]
-                    else:
-                        base.update({
-                            "m_dpi": "--", "m_dpiColor": "muted",
-                            "m_rate": "--", "m_rateColor": "muted",
-                            "m_config": "--", "m_mode": "--",
-                            "m_summary": f"{model} · 等待同步",
-                        })
-                    try:
-                        self._push_values(widget_id, {**last, **base})
-                    except Exception:
-                        pass
+                    vals = self._battery_only_values(self.info, reason="等待同步参数")
+                    self._push_values(widget_id, vals, force=False)
                 return False
+
+
+def install_autostart():
+    """Add a Startup shortcut pointing to the running exe (with --background) if user passes --autostart."""
+    try:
+        startup = os.path.join(os.path.expandvars(r"%APPDATA%"), r"Microsoft\Windows\Start Menu\Programs\Startup")
+        os.makedirs(startup, exist_ok=True)
+        lnk_path = os.path.join(startup, "RapooDeskBoxWidget.lnk")
+        ps = f"""
+$ws = New-Object -ComObject WScript.Shell
+$sc = $ws.CreateShortcut('{lnk_path}')
+$sc.TargetPath = '{sys.executable}'
+$sc.Arguments = '--background'
+$sc.WorkingDirectory = '{os.path.dirname(sys.executable)}'
+$sc.WindowStyle = 7
+$sc.Description = '雷柏鼠标 DeskBox 卡片后台守护程序'
+$sc.Save()
+"""
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=15, creationflags=CREATE_NO_WINDOW)
+    except Exception as e:
+        log(f"install_autostart err: {e}")
 
 
 def main():
@@ -543,29 +589,58 @@ def main():
     k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
     k32.CreateMutexW.restype = ctypes.c_void_p
     ctypes.set_last_error(0)
-    _mutex = k32.CreateMutexW(None, False, "PeripheralHub_DeskBox_RapooWidget_Daemon_Mutex_v1")
+    _mutex = k32.CreateMutexW(None, False, "RapooDeskBoxWidget_Daemon_Mutex_v14")
     if ctypes.get_last_error() == 183:
         return
 
+    if "--autostart" in sys.argv:
+        install_autostart()
+        # Move a copy into %LOCALAPPDATA%\RapooDeskBoxWidget so startup path survives user deleting download folder
+        target_dir = RUN_DIR
+        os.makedirs(target_dir, exist_ok=True)
+        dst_exe = os.path.join(target_dir, os.path.basename(sys.executable))
+        src_exe = os.path.abspath(sys.executable)
+        try:
+            if os.path.normcase(dst_exe) != os.path.normcase(src_exe):
+                shutil.copyfile(src_exe, dst_exe)
+            install_autostart()
+        except Exception:
+            pass
+
+    log("daemon started (v1.4.0)")
     pusher = MousePusher()
     widget_id = None
     last_lookup = 0.0
     last_pushed_wid = None
-    synced_images = set()
+    last_img_sync = 0.0
+    synced_wids = set()
     while True:
-        t0 = time.time()
-        if widget_id is None or t0 - last_lookup >= 10.0:
-            wid = find_mouse_widget()
-            last_lookup = t0
-            widget_id = wid
-        if widget_id:
-            if widget_id not in synced_images:
-                ensure_widget_images(widget_id)
-                synced_images.add(widget_id)
-            force = (widget_id != last_pushed_wid)
-            pusher.poll_and_push(widget_id, force=force)
-            last_pushed_wid = widget_id
-        time.sleep(max(0.05, 0.2 - (time.time() - t0)))
+        try:
+            t0 = time.time()
+            if widget_id is None or t0 - last_lookup >= 10.0:
+                widget_id = find_mouse_widget()
+                last_lookup = t0
+            if widget_id:
+                force_img_refresh = False
+                if widget_id not in synced_wids or t0 - last_img_sync >= 30.0:
+                    changed = ensure_widget_images(widget_id)
+                    last_img_sync = t0
+                    first_sync = widget_id not in synced_wids
+                    synced_wids.add(widget_id)
+                    if changed or first_sync:
+                        force_img_refresh = True
+                if force_img_refresh:
+                    # Force Image reload by clearing m_img first
+                    push_widget(widget_id, {"m_img": ""})
+                    time.sleep(0.2)
+                    pusher.last_values = None
+                force = (widget_id != last_pushed_wid) or force_img_refresh
+                pusher.poll_and_push(widget_id, force=force)
+                last_pushed_wid = widget_id
+            time.sleep(max(0.05, 0.2 - (time.time() - t0)))
+        except Exception as e:
+            log(f"main loop err: {e}")
+            time.sleep(1.0)
 
 
 if __name__ == "__main__":
