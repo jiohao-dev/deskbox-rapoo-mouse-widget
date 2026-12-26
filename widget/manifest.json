@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网，配合轻量只读小工具 rapoo-probe.exe 按需读取鼠标数据（无后台常驻进程）。",
+  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；由 DeskBox 常驻运行 rapoo-probe.exe --watch 实时监听状态变化（无独立守护进程/自启）。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -12,7 +12,7 @@
     "height": 188
   },
   "state": {
-    "m_online": false,
+    "m_online": "false",
     "m_model": "雷柏鼠标",
     "m_img": "https://hid.rapoo.cn/AHUB_WEB/dist/manifests/VT3%20MAX%20V2/thumb_Raspberry_Pink.png",
     "m_conn": "wireless",
@@ -22,7 +22,7 @@
     "m_connColor": "muted",
     "m_battery": "--",
     "m_batColor": "muted",
-    "m_charging": false,
+    "m_charging": "false",
     "m_status": "等待读取数据",
     "m_dpi": "--",
     "m_dpiColor": "muted",
@@ -33,7 +33,10 @@
     "m_fw": "--",
     "m_summary": "首次需在权限中允许命令执行",
     "m_updated": "--:--:--",
-    "m_probeRaw": ""
+    "_probeBeat": "0",
+    "_probeLastStart": "0",
+    "_probePath": "",
+    "_probeStatus": "idle"
   },
   "capsule": {
     "glyph": "🖱️",
@@ -417,36 +420,8 @@
       ]
     }
   ],
-  "sources": [
-    {
-      "id": "rapooProbe",
-      "type": "command",
-      "executable": "${$settings.probePath}",
-      "arguments": [],
-      "intervalMs": 4000,
-      "timeoutMs": 8000,
-      "stateKey": "m_probeRaw",
-      "stateMap": {
-        "m_online": "$.m_online",
-        "m_model": "$.m_model",
-        "m_img": "$.m_img",
-        "m_conn": "$.m_conn",
-        "m_connText": "$.m_connText",
-        "m_connIcon": "$.m_connIcon",
-        "m_connTone": "$.m_connTone",
-        "m_connColor": "$.m_connColor",
-        "m_battery": "$.m_battery",
-        "m_batColor": "$.m_batColor",
-        "m_charging": "$.m_charging",
-        "m_dpi": "$.m_dpi",
-        "m_dpiColor": "$.m_dpiColor",
-        "m_rate": "$.m_rate",
-        "m_rateColor": "$.m_rateColor",
-        "m_config": "$.m_config",
-        "m_mode": "$.m_mode",
-        "m_summary": "$.m_summary",
-        "m_updated": "$.m_updated"
-      }
-    }
-  ]
+  "script": {
+    "entry": "logic.js",
+    "tickIntervalMs": 2000
+  }
 }

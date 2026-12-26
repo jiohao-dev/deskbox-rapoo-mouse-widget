@@ -611,8 +611,8 @@ class RapooDevice:
         if not hex_bytes:
             return ""
         b = bytes(hex_bytes)
-        # Official ai() converts hex pairs: could be GBK for Chinese names or ASCII
-        for enc in ("gbk", "utf-8", "latin1"):
+        # Official driver stores Chinese config names as UTF-8; fall back to GBK for legacy firmware.
+        for enc in ("utf-8", "gbk", "latin1"):
             try:
                 s = b.decode(enc).strip()
                 if s and all(ch.isprintable() for ch in s):
@@ -622,7 +622,7 @@ class RapooDevice:
         return ""
 
     def _encode_name(self, name):
-        b = name.encode("gbk", errors="ignore")[:15]
+        b = name.encode("utf-8", errors="ignore")[:15]
         raw = list(b) + [0]
         return raw
 
@@ -808,7 +808,7 @@ class RapooDevice:
         name = ""
         try:
             nb = self.read_eeprom(self.slot_addr(cfg_idx, 1004), 16, retries=3, timeout=0.6)
-            raw_name = bytes(b for b in nb[:15] if b not in (0, 255)).decode("gbk", errors="ignore")
+            raw_name = bytes(b for b in nb[:15] if b not in (0, 255)).decode("utf-8", errors="ignore")
             name = ''.join(ch for ch in raw_name if ch.isprintable()).strip()
         except Exception:
             name = ""
@@ -857,8 +857,8 @@ class RapooDevice:
             self.write_eeprom([12, 1, 0, 0], [int(index) & 0xFF, int(index) & 0xFF])
             self.cur_cfg = int(index)
         elif action == "rename" and index is not None and name is not None:
-            # write 16 bytes null-padded GBK string (official writes via CONFIG_NAME 16 bytes)
-            b = name.encode("gbk", errors="ignore")[:15]
+            # write 16 bytes null-padded UTF-8 string (official writes via CONFIG_NAME 16 bytes)
+            b = name.encode("utf-8", errors="ignore")[:15]
             arr = list(b) + [0] * (16 - len(b))
             self.write_eeprom(self.slot_addr(int(index), 1004), arr)
             self._cache_names = None
