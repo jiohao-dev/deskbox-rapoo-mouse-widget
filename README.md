@@ -1,6 +1,13 @@
 # 雷柏鼠标 DeskBox 原生实时卡片 (Rapoo Mouse Widget)
 
-适用于 [DeskBox](https://deskbox.fun/)（支持 `.dbxwidget` 模板包的版本，1.6.3+）的雷柏鼠标原生桌面状态卡片。
+适用于 **DeskBox**（支持 `.dbxwidget` 模板包的版本，1.6.3+）的雷柏鼠标原生桌面状态卡片。
+
+> ### 📦 DeskBox 官方地址
+> - **官方网站 / 下载**：https://deskbox.fun/
+> - **GitHub 开源仓库**：https://github.com/Tianyu199509/DeskBox
+> - **最新版本发布页**：https://github.com/Tianyu199509/DeskBox/releases
+>
+> 尚未安装 DeskBox 的朋友，先从上方官网或 GitHub Releases 下载安装 DeskBox 1.6.3 或更新版本，再导入本卡片。
 
 ![卡片效果预览](preview/mouse_card.png)
 
@@ -23,7 +30,7 @@
 
 ### 方式一：一键脚本（推荐）
 
-1. 安装并运行过 [DeskBox](https://deskbox.fun/)（建议 1.6.3 及以上版本）。
+1. 安装并运行过 [DeskBox](https://deskbox.fun/)（[GitHub 下载页](https://github.com/Tianyu199509/DeskBox/releases)，建议 1.6.3 及以上版本）。
 2. 安装 [Python 3.10+](https://www.python.org/downloads/)（安装时勾选 **Add python.exe to PATH**）。
 3. 下载本仓库 ZIP 并解压（或 `git clone`），右键 `install.ps1` → **使用 PowerShell 运行**（若提示执行策略限制，以管理员身份打开 PowerShell 执行 `powershell -ExecutionPolicy Bypass -File .\install.ps1`）。
 4. 脚本会自动：
