@@ -58,7 +58,7 @@ if (Test-Path $PkgPath) {
         Start-Process $PkgPath
     }
     Write-Host ""
-    Write-Host "完成！请在 DeskBox「格子工坊」预览窗口点击【添加/安装】将卡片放到桌面。" -ForegroundColor Green
+    Write-Host "完成！请在 DeskBox「格子工坊」预览窗口点击【放到桌面】将卡片放到桌面。" -ForegroundColor Green
     Write-Host "守护程序会自动把 77 张产品图复制到卡片目录并推送你的鼠标型号、电量、DPI、回报率（约 10 秒内生效）。" -ForegroundColor Yellow
 } else {
     Write-Warning "当前目录未找到 rapoo-mouse.dbxwidget，请手动下载后双击导入。"
