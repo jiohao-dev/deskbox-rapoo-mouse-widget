@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：需配合本仓库的 rapoo-daemon.exe 守护程序使用。自动识别 77 款雷柏鼠标型号、产品图、连接方式、电量与 DPI/回报率/配置名；点击卡片打开雷柏官方网页驱动。",
+  "description": "雷柏鼠标实时状态卡片：配合本仓库的 rapoo-daemon.exe 使用，产品图直接加载雷柏官网图片，自动识别型号、电量与 DPI/回报率/配置名。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -14,7 +14,7 @@
   "state": {
     "m_online": false,
     "m_model": "雷柏鼠标",
-    "m_img": "",
+    "m_img": "https://hid.rapoo.cn/AHUB_WEB/dist/manifests/VT3%20MAX%20V2/thumb_Raspberry_Pink.png",
     "m_conn": "wireless",
     "m_connText": "等待同步",
     "m_connIcon": "wifi",

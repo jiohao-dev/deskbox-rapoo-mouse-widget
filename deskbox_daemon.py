@@ -81,32 +81,6 @@ def find_mouse_widget():
     return fallback
 
 
-def ensure_widget_images(widget_id):
-    """Copy bundled product PNGs into widget dir; returns True if any file was newly copied or updated."""
-    img_src_dir = os.path.join(BUNDLE_DIR, "images")
-    if not os.path.isdir(img_src_dir) or not widget_id:
-        return False
-    wdir = os.path.join(WIDGETS_ROOT, widget_id)
-    if not os.path.isdir(wdir):
-        return False
-    changed = False
-    try:
-        for fn in os.listdir(img_src_dir):
-            if not fn.lower().endswith(".png"):
-                continue
-            src = os.path.join(img_src_dir, fn)
-            dst = os.path.join(wdir, fn)
-            try:
-                if not os.path.isfile(dst) or os.path.getsize(dst) != os.path.getsize(src):
-                    shutil.copyfile(src, dst)
-                    changed = True
-            except Exception as e:
-                log(f"copy image {fn} failed: {e}")
-    except Exception as e:
-        log(f"ensure_widget_images err: {e}")
-    return changed
-
-
 def push_widget(widget_id, kv):
     cmd = [DESKBOX_EXE, "widget", "push", "--id", widget_id]
     for k, v in kv.items():
@@ -344,9 +318,17 @@ class MousePusher:
             return True
         return False
 
+    def _image_src(self, info):
+        """Return remote product image URL (official RAPOO CDN preferred, GitHub raw as fallback)."""
+        u = (info or {}).get("imageUrl")
+        if u:
+            return u
+        fn = (info or {}).get("image") or "vt3_max_v2.png"
+        return f"https://raw.githubusercontent.com/jiohao-dev/deskbox-rapoo-mouse-widget/main/images/{fn}"
+
     def _build_values(self, info, dpi, rr_hz, name, bat, charging, summary=None):
         model = info.get("model") or "雷柏鼠标"
-        image = info.get("image") or "vt3_max_v2.png"
+        image = self._image_src(info)
         wired = bool(info.get("wired"))
         conn_text = "USB 有线" if wired else "无线 2.4G"
         conn_icon = "link" if wired else "wifi"
@@ -395,7 +377,7 @@ class MousePusher:
         return {
             "m_online": "true",
             "m_model": model,
-            "m_img": info.get("image") or "vt3_max_v2.png",
+            "m_img": self._image_src(info),
             "m_conn": "wired" if wired else "wireless",
             "m_connText": conn_text,
             "m_connIcon": conn_icon,
@@ -607,13 +589,11 @@ def main():
         except Exception:
             pass
 
-    log("daemon started (v1.4.0)")
+    log("daemon started (v1.5.0)")
     pusher = MousePusher()
     widget_id = None
     last_lookup = 0.0
     last_pushed_wid = None
-    last_img_sync = 0.0
-    synced_wids = set()
     while True:
         try:
             t0 = time.time()
@@ -621,20 +601,7 @@ def main():
                 widget_id = find_mouse_widget()
                 last_lookup = t0
             if widget_id:
-                force_img_refresh = False
-                if widget_id not in synced_wids or t0 - last_img_sync >= 30.0:
-                    changed = ensure_widget_images(widget_id)
-                    last_img_sync = t0
-                    first_sync = widget_id not in synced_wids
-                    synced_wids.add(widget_id)
-                    if changed or first_sync:
-                        force_img_refresh = True
-                if force_img_refresh:
-                    # Force Image reload by clearing m_img first
-                    push_widget(widget_id, {"m_img": ""})
-                    time.sleep(0.2)
-                    pusher.last_values = None
-                force = (widget_id != last_pushed_wid) or force_img_refresh
+                force = (widget_id != last_pushed_wid)
                 pusher.poll_and_push(widget_id, force=force)
                 last_pushed_wid = widget_id
             time.sleep(max(0.05, 0.2 - (time.time() - t0)))
