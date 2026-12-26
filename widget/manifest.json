@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "id": "custom.periph-mouse",
+  "name": "雷柏鼠标",
+  "version": "1.3.0",
+  "author": "zjh20031027",
+  "description": "雷柏鼠标实时状态卡片：自动识别 77+ 款雷柏鼠标型号并显示对应产品图、连接方式、电量（充电状态）与 DPI/回报率/配置名；点击卡片打开雷柏官方网页驱动 RAPOO HUB。",
+  "origin": "community",
+  "icon": "🖱️",
+  "defaultSize": {
+    "width": 320,
+    "height": 188
+  },
+  "state": {
+    "m_online": true,
+    "m_model": "VT3 MAX V2",
+    "m_img": "vt3_max_v2.png",
+    "m_conn": "wireless",
+    "m_connText": "无线 2.4G",
+    "m_connIcon": "wifi",
+    "m_connTone": "emerald",
+    "m_connColor": "success",
+    "m_battery": "100",
+    "m_batColor": "success",
+    "m_charging": false,
+    "m_status": "无线 2.4G",
+    "m_dpi": "--",
+    "m_dpiColor": "accent",
+    "m_rate": "--",
+    "m_rateColor": "success",
+    "m_mode": "--",
+    "m_config": "--",
+    "m_fw": "--",
+    "m_summary": "等待同步",
+    "m_updated": "--:--:--"
+  },
+  "script": {
+    "entry": "logic.js"
+  },
+  "capsule": {
+    "glyph": "🖱️",
+    "title": "雷柏 ${state.m_model}",
+    "summary": "${state.m_summary}",
+    "badge": "${state.m_battery}%",
+    "progress": "${state.m_battery}",
+    "enableBounceOnUpdate": true,
+    "primaryAction": {
+      "icon": "external-link",
+      "tooltip": "打开官方驱动面板",
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      }
+    }
+  },
+  "popovers": {
+    "mouseDetail": {
+      "title": "雷柏鼠标 · 官方驱动入口",
+      "width": 320,
+      "height": 250,
+      "placement": "bottom",
+      "root": "mp_root"
+    }
+  },
+  "root": "m_main",
+  "elements": {
+    "m_main": {
+      "type": "Stack",
+      "padding": "6,8,6,8",
+      "spacing": 4,
+      "children": [
+        "m_banner",
+        "m_pills"
+      ]
+    },
+    "m_banner": {
+      "type": "Card",
+      "tone": "subtle",
+      "padding": "4,8,4,8",
+      "spacing": 2,
+      "tooltip": "点击打开雷柏官方网页驱动",
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      },
+      "children": [
+        "m_hero"
+      ]
+    },
+    "m_hero": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "m_info",
+        "m_img_wrap"
+      ]
+    },
+    "m_info": {
+      "type": "Stack",
+      "column": 0,
+      "spacing": 3,
+      "verticalAlignment": "center",
+      "children": [
+        "m_brand",
+        "m_model",
+        "m_conn_row"
+      ]
+    },
+    "m_brand": {
+      "type": "Text",
+      "text": "雷柏 RAPOO · 鼠标",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1
+    },
+    "m_model": {
+      "type": "Text",
+      "text": "${state.m_model}",
+      "style": "title",
+      "fontWeight": "bold",
+      "maxLines": 1
+    },
+    "m_conn_row": {
+      "type": "Grid",
+      "columns": "Auto,Auto",
+      "rows": "Auto",
+      "spacing": 4,
+      "horizontalAlignment": "left",
+      "children": [
+        "m_conn_icon",
+        "m_conn"
+      ]
+    },
+    "m_conn_icon": {
+      "type": "Icon",
+      "icon": "${state.m_connIcon}",
+      "size": 14,
+      "color": "${state.m_connColor}",
+      "verticalAlignment": "center"
+    },
+    "m_conn": {
+      "type": "Badge",
+      "variant": "pill",
+      "tone": "${state.m_connTone}",
+      "text": "${state.m_connText}",
+      "horizontalAlignment": "left"
+    },
+    "m_img_wrap": {
+      "type": "Stack",
+      "column": 1,
+      "spacing": 0,
+      "horizontalAlignment": "right",
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      },
+      "children": [
+        "m_img_stack",
+        "m_bat_row"
+      ]
+    },
+    "m_img_stack": {
+      "type": "ZStack",
+      "width": 98,
+      "height": 82,
+      "children": [
+        "m_img_dynamic"
+      ]
+    },
+    "m_bat_row": {
+      "type": "Grid",
+      "columns": "Auto,Auto",
+      "rows": "Auto",
+      "spacing": 3,
+      "horizontalAlignment": "right",
+      "children": [
+        "m_bat_icon",
+        "m_bat_text"
+      ]
+    },
+    "m_bat_icon": {
+      "type": "Icon",
+      "icon": "battery",
+      "size": 14,
+      "color": "${state.m_batColor}",
+      "verticalAlignment": "center"
+    },
+    "m_bat_text": {
+      "type": "Text",
+      "text": "${state.m_charging == true || state.m_charging == 'true' ? '⚡' : ''}${state.m_battery}%",
+      "style": "caption",
+      "fontWeight": "bold",
+      "maxLines": 1
+    },
+    "m_pills": {
+      "type": "Grid",
+      "columns": "*,*,*",
+      "rows": "Auto",
+      "spacing": 5,
+      "children": [
+        "m_p1",
+        "m_p2",
+        "m_p3"
+      ]
+    },
+    "m_p1": {
+      "type": "Card",
+      "tone": "subtle",
+      "padding": "4,5,4,5",
+      "spacing": 1,
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      },
+      "children": [
+        "m_p1_t",
+        "m_p1_s"
+      ]
+    },
+    "m_p1_t": {
+      "type": "Text",
+      "text": "${state.m_dpi}",
+      "style": "caption",
+      "color": "${state.m_dpiColor}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "m_p1_s": {
+      "type": "Text",
+      "text": "DPI",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "m_p2": {
+      "type": "Card",
+      "tone": "subtle",
+      "padding": "4,5,4,5",
+      "spacing": 1,
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      },
+      "children": [
+        "m_p2_t",
+        "m_p2_s"
+      ]
+    },
+    "m_p2_t": {
+      "type": "Text",
+      "text": "${state.m_rate}",
+      "style": "caption",
+      "color": "${state.m_rateColor}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "m_p2_s": {
+      "type": "Text",
+      "text": "回报率",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "m_p3": {
+      "type": "Card",
+      "tone": "subtle",
+      "padding": "4,5,4,5",
+      "spacing": 1,
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      },
+      "children": [
+        "m_p3_t",
+        "m_p3_s"
+      ]
+    },
+    "m_p3_t": {
+      "type": "Text",
+      "text": "${state.m_config}",
+      "style": "caption",
+      "color": "default",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "m_p3_s": {
+      "type": "Text",
+      "text": "配置名称",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "mp_root": {
+      "type": "Stack",
+      "padding": "12",
+      "spacing": 8,
+      "children": [
+        "mph",
+        "mk0",
+        "mk1",
+        "mk2",
+        "mk3",
+        "md",
+        "mopen_off"
+      ]
+    },
+    "mph": {
+      "type": "Text",
+      "text": "雷柏官方网页驱动 RAPOO HUB",
+      "style": "bodyStrong"
+    },
+    "mk0": {
+      "type": "KeyValueRow",
+      "icon": "sparkles",
+      "label": "当前型号",
+      "value": "${state.m_model}",
+      "padding": "2,0"
+    },
+    "mk1": {
+      "type": "KeyValueRow",
+      "icon": "sparkles",
+      "label": "DPI / 回报率",
+      "value": "${state.m_dpi} DPI · ${state.m_rate} Hz",
+      "padding": "2,0"
+    },
+    "mk2": {
+      "type": "KeyValueRow",
+      "icon": "sparkles",
+      "label": "配置名称",
+      "value": "${state.m_config}",
+      "padding": "2,0"
+    },
+    "mk3": {
+      "type": "KeyValueRow",
+      "icon": "settings",
+      "label": "连接方式",
+      "value": "${state.m_connText} · 电量 ${state.m_battery}%",
+      "padding": "2,0"
+    },
+    "md": {
+      "type": "Divider"
+    },
+    "mopen_off": {
+      "type": "Button",
+      "icon": "external-link",
+      "text": "打开雷柏官方网页驱动",
+      "variant": "accent",
+      "horizontalAlignment": "stretch",
+      "onClick": {
+        "type": "url.open",
+        "url": "${$settings.officialDriverUrl}"
+      }
+    },
+    "m_img_dynamic": {
+      "type": "Image",
+      "src": "${$settings.imageBaseUrl}${state.m_img}",
+      "width": 98,
+      "height": 82,
+      "stretch": "uniform",
+      "tooltip": "点击打开雷柏官方网页驱动"
+    }
+  },
+  "minAppVersion": "1.6.3",
+  "requiredFeatures": [
+    "visual.icon"
+  ],
+  "settings": [
+    {
+      "key": "officialDriverUrl",
+      "type": "text",
+      "label": "官方驱动面板地址",
+      "default": "https://hub.rapoo.cn/",
+      "description": "点击卡片时打开的官方驱动地址（可改成本地 A_HUB 路径）"
+    },
+    {
+      "key": "imageBaseUrl",
+      "type": "text",
+      "label": "产品图资源前缀",
+      "default": "https://raw.githubusercontent.com/zjh20031027/deskbox-rapoo-mouse-widget/main/images/",
+      "description": "产品图在线目录 URL（末尾带 /），也可改为本地 images 文件夹路径加 /"
+    }
+  ]
+}

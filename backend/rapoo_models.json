@@ -1,0 +1,1610 @@
+{
+ "models": {
+  "MT560": {
+   "model": "MT560",
+   "mainControl": "MT560",
+   "dongleModel": "Dongle_Telink82",
+   "productId": [
+    17668,
+    6258
+   ],
+   "assetsDir": "manifests/MT560",
+   "colors": [
+    "Pure_Black",
+    "Warm_Tea",
+    "Gull_Blue",
+    "Sprout_Green",
+    "Indigo_Purple"
+   ],
+   "current": "Pure_Black",
+   "driver": "Telink8273_Mouse",
+   "image": "mt560.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Pure_Black-D_t35za1.png"
+  },
+  "MT770L": {
+   "model": "MT770L",
+   "mainControl": "MT770L",
+   "dongleModel": "Dongle_Telink82",
+   "productId": [
+    19456,
+    7168
+   ],
+   "assetsDir": "manifests/MT770L",
+   "colors": [
+    "Dark_Grey"
+   ],
+   "current": "Dark_Grey",
+   "driver": "Telink8273_Mouse",
+   "image": "mt770l.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Dark_Grey-DhpymxSh.png"
+  },
+  "VT0 MAX MASTER": {
+   "model": "VT0 MAX MASTER",
+   "mainControl": "VT0 MAX MASTER",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    17994,
+    5194
+   ],
+   "assetsDir": "manifests/VT0 MAX MASTER",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt0_max_master.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-CfBv68rt.png"
+  },
+  "VT0 MAX": {
+   "model": "VT0 MAX",
+   "mainControl": "VT0 MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17952,
+    5152
+   ],
+   "assetsDir": "manifests/VT0 MAX",
+   "colors": [
+    "Frozen_Blue",
+    "Black",
+    "White"
+   ],
+   "current": "Frozen_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt0_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Frozen_Blue-oCmhoUal.png"
+  },
+  "VT0": {
+   "model": "VT0",
+   "mainControl": "VT0",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17936,
+    5136
+   ],
+   "assetsDir": "manifests/VT0",
+   "colors": [
+    "Frozen_Blue",
+    "White",
+    "Black"
+   ],
+   "current": "Frozen_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt0.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Frozen_Blue-BxY3vzfU.png"
+  },
+  "VT0 Air MAX": {
+   "model": "VT0 Air MAX",
+   "mainControl": "VT0Air MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18081,
+    5281
+   ],
+   "assetsDir": "manifests/VT0Air MAX",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt0_air_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-Chhf5560.png"
+  },
+  "VT1 MAX": {
+   "model": "VT1 MAX",
+   "mainControl": "VT1 MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17988,
+    5188
+   ],
+   "assetsDir": "manifests/VT1 MAX",
+   "colors": [
+    "Flame_Orange",
+    "White",
+    "Black"
+   ],
+   "current": "Flame_Orange",
+   "driver": "VT_nrf54L",
+   "image": "vt1_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Flame_Orange-CCmt8mZ8.png"
+  },
+  "VT1 SE": {
+   "model": "VT1 SE",
+   "mainControl": "VT1 SE",
+   "dongleModel": "Dongle_CH591",
+   "productId": [
+    18961,
+    6673
+   ],
+   "assetsDir": "manifests/VT1 SE",
+   "colors": [
+    "Black"
+   ],
+   "current": "Black",
+   "driver": "VT_CH584",
+   "image": "vt1_se.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-BjX7rXQn.png"
+  },
+  "VT1": {
+   "model": "VT1",
+   "mainControl": "VT1",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17941,
+    5141
+   ],
+   "assetsDir": "manifests/VT1",
+   "colors": [
+    "Flame_Orange",
+    "White",
+    "Black"
+   ],
+   "current": "Flame_Orange",
+   "driver": "VT_nrf54L",
+   "image": "vt1.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Flame_Orange-CCmt8mZ8.png"
+  },
+  "VT1S MAX V2": {
+   "model": "VT1S MAX V2",
+   "mainControl": "VT1S MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19210,
+    6922
+   ],
+   "assetsDir": "manifests/VT1S MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Flame_Orange"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt1s_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DOlfZ3gU.png"
+  },
+  "VT1S V2": {
+   "model": "VT1S V2",
+   "mainControl": "VT1S V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18026,
+    5226
+   ],
+   "assetsDir": "manifests/VT1S V2",
+   "colors": [
+    "Black",
+    "White",
+    "Flame_Orange"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt1s_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-BiqlKg7a.png"
+  },
+  "VT2 MAX MASTER V2": {
+   "model": "VT2 MAX MASTER V2",
+   "mainControl": "VT2 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18037,
+    5237
+   ],
+   "assetsDir": "manifests/VT2 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt2_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-OWadW3L9.png"
+  },
+  "VT2 MAX V2": {
+   "model": "VT2 MAX V2",
+   "mainControl": "VT2 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19209,
+    6921
+   ],
+   "assetsDir": "manifests/VT2 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Lava_Red",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt2_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-De7pIQkt.png"
+  },
+  "VT2 MAX": {
+   "model": "VT2 MAX",
+   "mainControl": "VT2 MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17955,
+    5155
+   ],
+   "assetsDir": "manifests/VT2 MAX",
+   "colors": [
+    "Raspberry_Pink",
+    "Black",
+    "Skyline_Violet",
+    "Fluorescent_Yellow",
+    "White",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt2_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-2zjeED65.png"
+  },
+  "VT2 RT MASTER V2": {
+   "model": "VT2 RT MASTER V2",
+   "mainControl": "VT2 RT MASTER V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19233,
+    6945
+   ],
+   "assetsDir": "manifests/VT2 RT MASTER V2",
+   "colors": [
+    "First_Light",
+    "Night_Erosion",
+    "Void",
+    "Ink_Veil"
+   ],
+   "current": "First_Light",
+   "driver": "LM20RT",
+   "image": "vt2_rt_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_First_Light-B7gSuux-.png"
+  },
+  "VT2 RT V2": {
+   "model": "VT2 RT V2",
+   "mainControl": "VT2 RT V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19232,
+    6944
+   ],
+   "assetsDir": "manifests/VT2 RT V2",
+   "colors": [
+    "Polar_Day",
+    "Sakura_Glide",
+    "Moon_Quench",
+    "Shadow_Veil"
+   ],
+   "current": "Polar_Day",
+   "driver": "LM20RT",
+   "image": "vt2_rt_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Polar_Day-BK_Cb9RF.png"
+  },
+  "VT2 ULTRA V2": {
+   "model": "VT2 ULTRA V2",
+   "mainControl": "VT2 ULTRA V2",
+   "dongleModel": "Dongle_Telink3228C",
+   "productId": [
+    18034,
+    5234
+   ],
+   "assetsDir": "manifests/VT2 ULTRA V2",
+   "colors": [
+    "Metallic_Crimson"
+   ],
+   "current": "Metallic_Crimson",
+   "driver": "Telink3228C_Mouse",
+   "image": "vt2_ultra_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Crimson-Z9YytJX3.png"
+  },
+  "VT2 V2": {
+   "model": "VT2 V2",
+   "mainControl": "VT2 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18024,
+    5224
+   ],
+   "assetsDir": "manifests/VT2 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Lava_Red",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt2_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-v3b3G6bY.png"
+  },
+  "VT2": {
+   "model": "VT2",
+   "mainControl": "VT2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17954,
+    5154
+   ],
+   "assetsDir": "manifests/VT2",
+   "colors": [
+    "Raspberry_Pink",
+    "Black",
+    "Skyline_Violet",
+    "Fluorescent_Yellow",
+    "White",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-2zjeED65.png"
+  },
+  "VT2 Air MAX V2": {
+   "model": "VT2 Air MAX V2",
+   "mainControl": "VT2Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19218,
+    6930
+   ],
+   "assetsDir": "manifests/VT2Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt2_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-B9XBBL0A.png"
+  },
+  "VT2K MAX": {
+   "model": "VT2K MAX",
+   "mainControl": "VT2K MAX",
+   "dongleModel": "Dongle_NordicL15",
+   "productId": [
+    18084,
+    5284
+   ],
+   "assetsDir": "manifests/VT2K MAX",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt2k_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-Bbs7TQEX.png"
+  },
+  "VT2S MAX MASTER V2": {
+   "model": "VT2S MAX MASTER V2",
+   "mainControl": "VT2S MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18038,
+    5238
+   ],
+   "assetsDir": "manifests/VT2S MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt2s_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-CYD4161g.png"
+  },
+  "VT2S MAX V2": {
+   "model": "VT2S MAX V2",
+   "mainControl": "VT2S MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19204,
+    6916
+   ],
+   "assetsDir": "manifests/VT2S MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt2s_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-D3edpERQ.png"
+  },
+  "VT2S V2": {
+   "model": "VT2S V2",
+   "mainControl": "VT2S V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18013,
+    5213
+   ],
+   "assetsDir": "manifests/VT2S V2",
+   "colors": [
+    "Black",
+    "White",
+    "Lava_Red",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt2s_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-yQiGNCD2.png"
+  },
+  "VT2S Air MAX V2": {
+   "model": "VT2S Air MAX V2",
+   "mainControl": "VT2SAir MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19219,
+    6931
+   ],
+   "assetsDir": "manifests/VT2SAir MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt2s_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-DFkQuNKz.png"
+  },
+  "VT3 MAX MASTER V2": {
+   "model": "VT3 MAX MASTER V2",
+   "mainControl": "VT3 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18029,
+    5229
+   ],
+   "assetsDir": "manifests/VT3 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt3_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-iOjtUhfA.png"
+  },
+  "VT3 MAX V2": {
+   "model": "VT3 MAX V2",
+   "mainControl": "VT3 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19206,
+    6918
+   ],
+   "assetsDir": "manifests/VT3 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DGA5gYZ8.png"
+  },
+  "VT3 MAX": {
+   "model": "VT3 MAX",
+   "mainControl": "VT3MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17943,
+    5143
+   ],
+   "assetsDir": "manifests/VT3 MAX",
+   "colors": [
+    "Raspberry_Pink",
+    "Black",
+    "White",
+    "Ice_Berry_Pink"
+   ],
+   "current": "Raspberry_Pink",
+   "driver": "VT_nrf54L",
+   "image": "vt3_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Raspberry_Pink-DQO06wG_.png"
+  },
+  "VT3 PRO V2": {
+   "model": "VT3 PRO V2",
+   "mainControl": "VT3 PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18085,
+    5285
+   ],
+   "assetsDir": "manifests/VT3 PRO V2",
+   "colors": [
+    "White",
+    "Fluorescent_Yellow",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt3_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-DuC4HgqI.png"
+  },
+  "VT3 V2": {
+   "model": "VT3 V2",
+   "mainControl": "VT3 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18018,
+    5218
+   ],
+   "assetsDir": "manifests/VT3 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DGA5gYZ8.png"
+  },
+  "VT3": {
+   "model": "VT3",
+   "mainControl": "VT3",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17938,
+    5138
+   ],
+   "assetsDir": "manifests/VT3",
+   "colors": [
+    "Raspberry_Pink",
+    "Black",
+    "White",
+    "Ice_Berry_Pink",
+    "Flame_Orange"
+   ],
+   "current": "Raspberry_Pink",
+   "driver": "VT_nrf54L",
+   "image": "vt3.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Raspberry_Pink-DQO06wG_.png"
+  },
+  "VT3 Air MAX V2": {
+   "model": "VT3 Air MAX V2",
+   "mainControl": "VT3Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19212,
+    6924
+   ],
+   "assetsDir": "manifests/VT3Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt3_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-3aZz0uhK.png"
+  },
+  "VT3S MAX MASTER V2": {
+   "model": "VT3S MAX MASTER V2",
+   "mainControl": "VT3S MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18030,
+    5230
+   ],
+   "assetsDir": "manifests/VT3S MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-DG02JAAz.png"
+  },
+  "VT3S MAX MASTER": {
+   "model": "VT3S MAX MASTER",
+   "mainControl": "VT3S MAX MASTER",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    17995,
+    5195
+   ],
+   "assetsDir": "manifests/VT3S MAX MASTER",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_max_master.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-DG02JAAz.png"
+  },
+  "VT3S MAX V2": {
+   "model": "VT3S MAX V2",
+   "mainControl": "VT3S MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19207,
+    6919
+   ],
+   "assetsDir": "manifests/VT3S MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DTjK1uKy.png"
+  },
+  "VT3S MAX": {
+   "model": "VT3S MAX",
+   "mainControl": "VT3S MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17953,
+    5153
+   ],
+   "assetsDir": "manifests/VT3S MAX",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DTjK1uKy.png"
+  },
+  "VT3S PRO V2": {
+   "model": "VT3S PRO V2",
+   "mainControl": "VT3S PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18086,
+    5286
+   ],
+   "assetsDir": "manifests/VT3S PRO V2",
+   "colors": [
+    "White",
+    "Fluorescent_Yellow",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-b1FDun18.png"
+  },
+  "VT3S V2": {
+   "model": "VT3S V2",
+   "mainControl": "VT3S V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18020,
+    5220
+   ],
+   "assetsDir": "manifests/VT3S V2",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DTjK1uKy.png"
+  },
+  "VT3S": {
+   "model": "VT3S",
+   "mainControl": "VT3S",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17937,
+    5137
+   ],
+   "assetsDir": "manifests/VT3S",
+   "colors": [
+    "Black",
+    "White",
+    "Fluorescent_Yellow",
+    "Raspberry_Pink",
+    "Flame_Orange"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt3s.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DTjK1uKy.png"
+  },
+  "VT3S Air MAX V2": {
+   "model": "VT3S Air MAX V2",
+   "mainControl": "VT3SAir MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19213,
+    6925
+   ],
+   "assetsDir": "manifests/VT3SAir MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-IUSl2TAp.png"
+  },
+  "VT3S Air Max": {
+   "model": "VT3S Air Max",
+   "mainControl": "VT3SAir MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18082,
+    5282
+   ],
+   "assetsDir": "manifests/VT3SAir MAX",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt3s_air_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-3aZz0uhK.png"
+  },
+  "VT4 MAX MASTER V2": {
+   "model": "VT4 MAX MASTER V2",
+   "mainControl": "VT4 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18039,
+    5239
+   ],
+   "assetsDir": "manifests/VT4 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt4_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-QRThAoop.png"
+  },
+  "VT4 MAX V2": {
+   "model": "VT4 MAX V2",
+   "mainControl": "VT4 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19203,
+    6915
+   ],
+   "assetsDir": "manifests/VT4 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Mint_Green",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt4_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DujjLccC.png"
+  },
+  "VT4 V2": {
+   "model": "VT4 V2",
+   "mainControl": "VT4 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18011,
+    5211
+   ],
+   "assetsDir": "manifests/VT4 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Mint_Green",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt4_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-Ch8zNwDh.png"
+  },
+  "VT4 Air MAX V2": {
+   "model": "VT4 Air MAX V2",
+   "mainControl": "VT4Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19220,
+    6932
+   ],
+   "assetsDir": "manifests/VT4Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt4_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-95PrT2zS.png"
+  },
+  "VT6 MAX": {
+   "model": "VT6 MAX",
+   "mainControl": "VT6 MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18002,
+    5202
+   ],
+   "assetsDir": "manifests/VT6 MAX",
+   "colors": [
+    "Black",
+    "White",
+    "Desert_Brown"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt6_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-BSl8VqrS.png"
+  },
+  "VT6": {
+   "model": "VT6",
+   "mainControl": "VT6",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18001,
+    5201
+   ],
+   "assetsDir": "manifests/VT6",
+   "colors": [
+    "Black",
+    "White",
+    "Desert_Brown"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt6.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-BSl8VqrS.png"
+  },
+  "VT7 MAX MASTER V2": {
+   "model": "VT7 MAX MASTER V2",
+   "mainControl": "VT7 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18032,
+    5232
+   ],
+   "assetsDir": "manifests/VT7 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt7_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-D22ZYvm0.png"
+  },
+  "VT7 MAX V2": {
+   "model": "VT7 MAX V2",
+   "mainControl": "VT7 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19205,
+    6917
+   ],
+   "assetsDir": "manifests/VT7 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Raspberry_Pink",
+    "Snowpeak_Blue"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-TWiFufDS.png"
+  },
+  "VT7 MAX": {
+   "model": "VT7 MAX",
+   "mainControl": "VT7MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17942,
+    5142
+   ],
+   "assetsDir": "manifests/VT7 MAX",
+   "colors": [
+    "White",
+    "Black",
+    "Metallic_Crimson",
+    "Raspberry_Pink",
+    "Metallic_Blue",
+    "Metallic_Purple"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-B9JAtNZi.png"
+  },
+  "VT7 PRO V2": {
+   "model": "VT7 PRO V2",
+   "mainControl": "VT7 PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18087,
+    5287
+   ],
+   "assetsDir": "manifests/VT7 PRO V2",
+   "colors": [
+    "White",
+    "Snowpeak_Blue",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt7_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-BGFse-GE.png"
+  },
+  "VT7 SE": {
+   "model": "VT7 SE",
+   "mainControl": "VT7 SE",
+   "dongleModel": "Dongle_CH591",
+   "productId": [
+    18944,
+    6656
+   ],
+   "assetsDir": "manifests/VT7 SE",
+   "colors": [
+    "Black"
+   ],
+   "current": "Black",
+   "driver": "VT_CH584",
+   "image": "vt7_se.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DRLdLPXj.png"
+  },
+  "VT7 V2": {
+   "model": "VT7 V2",
+   "mainControl": "VT7 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18016,
+    5216
+   ],
+   "assetsDir": "manifests/VT7 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Raspberry_Pink",
+    "Snowpeak_Blue",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-D7ANwYBz.png"
+  },
+  "VT7": {
+   "model": "VT7",
+   "mainControl": "VT7",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17939,
+    5139
+   ],
+   "assetsDir": "manifests/VT7",
+   "colors": [
+    "White",
+    "Deep_Blue",
+    "Black",
+    "Metallic_Crimson",
+    "Raspberry_Pink",
+    "Flame_Orange",
+    "Metallic_Blue",
+    "Metallic_Purple"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-D7ANwYBz.png"
+  },
+  "VT7 Air MAX V2": {
+   "model": "VT7 Air MAX V2",
+   "mainControl": "VT7Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19214,
+    6926
+   ],
+   "assetsDir": "manifests/VT7Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt7_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-BvukewiW.png"
+  },
+  "VT7S MAX MASTER V2": {
+   "model": "VT7S MAX MASTER V2",
+   "mainControl": "VT7S MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18033,
+    5233
+   ],
+   "assetsDir": "manifests/VT7S MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt7s_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-BEj5BRUT.png"
+  },
+  "VT7S MAX V2": {
+   "model": "VT7S MAX V2",
+   "mainControl": "VT7S MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19202,
+    6914
+   ],
+   "assetsDir": "manifests/VT7S MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Snowpeak_Blue"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7s_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-lkhGmRPy.png"
+  },
+  "VT7S PRO V2": {
+   "model": "VT7S PRO V2",
+   "mainControl": "VT7S PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18088,
+    5288
+   ],
+   "assetsDir": "manifests/VT7S PRO V2",
+   "colors": [
+    "White",
+    "Snowpeak_Blue",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt7s_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-_OivaoO1.png"
+  },
+  "VT7S V2": {
+   "model": "VT7S V2",
+   "mainControl": "VT7S V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18009,
+    5209
+   ],
+   "assetsDir": "manifests/VT7S V2",
+   "colors": [
+    "Black",
+    "White",
+    "Raspberry_Pink",
+    "Snowpeak_Blue",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt7s_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-CF-HfKZr.png"
+  },
+  "VT7S Air MAX V2": {
+   "model": "VT7S Air MAX V2",
+   "mainControl": "VT7SAir MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19215,
+    6927
+   ],
+   "assetsDir": "manifests/VT7SAir MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt7s_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-CcX5Sc5M.png"
+  },
+  "VT8 MAX MASTER V2": {
+   "model": "VT8 MAX MASTER V2",
+   "mainControl": "VT8 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18040,
+    5240
+   ],
+   "assetsDir": "manifests/VT8 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt8_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-D22ZYvm0.png"
+  },
+  "VT8 MAX V2": {
+   "model": "VT8 MAX V2",
+   "mainControl": "VT8 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19211,
+    6923
+   ],
+   "assetsDir": "manifests/VT8 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Misty_Shadow_Gray"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt8_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-C101wnQc.png"
+  },
+  "VT8 V2": {
+   "model": "VT8 V2",
+   "mainControl": "VT8 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18028,
+    5228
+   ],
+   "assetsDir": "manifests/VT8 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Misty_Shadow_Gray"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt8_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-3TtTsgfu.png"
+  },
+  "VT8 Air MAX V2": {
+   "model": "VT8 Air MAX V2",
+   "mainControl": "VT8Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19221,
+    6933
+   ],
+   "assetsDir": "manifests/VT8Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt8_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-BvukewiW.png"
+  },
+  "VT9 MAX MASTER V2": {
+   "model": "VT9 MAX MASTER V2",
+   "mainControl": "VT9 MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18035,
+    5235
+   ],
+   "assetsDir": "manifests/VT9 MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt9_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-DNy4JJQ4.png"
+  },
+  "VT9 MAX V2": {
+   "model": "VT9 MAX V2",
+   "mainControl": "VT9 MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19208,
+    6920
+   ],
+   "assetsDir": "manifests/VT9 MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-i8u2ASoU.png"
+  },
+  "VT9 MAX": {
+   "model": "VT9 MAX",
+   "mainControl": "VT9MAX",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17944,
+    5144
+   ],
+   "assetsDir": "manifests/VT9 MAX",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9_max.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-Ervdl0NH.png"
+  },
+  "VT9 PRO V2": {
+   "model": "VT9 PRO V2",
+   "mainControl": "VT9 PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18089,
+    5289
+   ],
+   "assetsDir": "manifests/VT9 PRO V2",
+   "colors": [
+    "White",
+    "Electric_Purple",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt9_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-DNAiG9Lq.png"
+  },
+  "VT9 V2": {
+   "model": "VT9 V2",
+   "mainControl": "VT9 V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18022,
+    5222
+   ],
+   "assetsDir": "manifests/VT9 V2",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple",
+    "Raspberry_Pink",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-Ervdl0NH.png"
+  },
+  "VT9": {
+   "model": "VT9",
+   "mainControl": "VT9",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    17940,
+    5140
+   ],
+   "assetsDir": "manifests/VT9",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple",
+    "Flame_Orange",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-Ervdl0NH.png"
+  },
+  "VT9 Air MAX V2": {
+   "model": "VT9 Air MAX V2",
+   "mainControl": "VT9Air MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19216,
+    6928
+   ],
+   "assetsDir": "manifests/VT9Air MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt9_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-B95vohJB.png"
+  },
+  "VT9S MAX MASTER V2": {
+   "model": "VT9S MAX MASTER V2",
+   "mainControl": "VT9S MAX MASTER V2",
+   "dongleModel": "Dongle_NordicH20",
+   "productId": [
+    18036,
+    5236
+   ],
+   "assetsDir": "manifests/VT9S MAX MASTER V2",
+   "colors": [
+    "Metallic_Iridescent"
+   ],
+   "current": "Metallic_Iridescent",
+   "driver": "VT_nrf54L",
+   "image": "vt9s_max_master_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Metallic_Iridescent-_oKpPMRA.png"
+  },
+  "VT9S MAX V2": {
+   "model": "VT9S MAX V2",
+   "mainControl": "VT9S MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19201,
+    6913
+   ],
+   "assetsDir": "manifests/VT9S MAX V2",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple",
+    "Raspberry_Pink"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9s_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-DblBsc36.png"
+  },
+  "VT9S PRO V2": {
+   "model": "VT9S PRO V2",
+   "mainControl": "VT9S PRO V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18090,
+    5290
+   ],
+   "assetsDir": "manifests/VT9S PRO V2",
+   "colors": [
+    "White",
+    "Electric_Purple",
+    "Lava_Red"
+   ],
+   "current": "White",
+   "driver": "VT_nrf54L",
+   "image": "vt9s_pro_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_White-B95MBP16.png"
+  },
+  "VT9S V2": {
+   "model": "VT9S V2",
+   "mainControl": "VT9S V2",
+   "dongleModel": "Dongle_NordicL5",
+   "productId": [
+    18003,
+    5203
+   ],
+   "assetsDir": "manifests/VT9S V2",
+   "colors": [
+    "Black",
+    "White",
+    "Electric_Purple",
+    "Raspberry_Pink",
+    "Lava_Red"
+   ],
+   "current": "Black",
+   "driver": "VT_nrf54L",
+   "image": "vt9s_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Black-D-B9LwQF.png"
+  },
+  "VT9S Air MAX V2": {
+   "model": "VT9S Air MAX V2",
+   "mainControl": "VT9SAir MAX V2",
+   "dongleModel": "Dongle_NordicLM20",
+   "productId": [
+    19217,
+    6929
+   ],
+   "assetsDir": "manifests/VT9SAir MAX V2",
+   "colors": [
+    "Morning_Mist_Blue"
+   ],
+   "current": "Morning_Mist_Blue",
+   "driver": "VT_nrf54L",
+   "image": "vt9s_air_max_v2.png",
+   "imageSource": "C:\\Users\\ZouJiahao\\AppData\\Local\\Programs\\RAPOO AHUB 2.0\\resources\\web\\assets\\images\\thumb_Morning_Mist_Blue-B-ix1KU1.png"
+  },
+  "VT9 Pro": {
+   "model": "VT9 Pro",
+   "mainControl": "VT9 Pro",
+   "dongleModel": "Legacy_2.4G",
+   "productId": [
+    16778,
+    6234
+   ],
+   "assetsDir": "manifests/VT9 Pro",
+   "colors": [
+    "Black"
+   ],
+   "current": "Black",
+   "driver": "Legacy",
+   "image": "vt9_pro.png",
+   "note": "Legacy 2.4G dongle PID 0x185A; not present in RAPOO HUB web driver manifests"
+  }
+ },
+ "pidMap": {
+  "17668": "MT560",
+  "6258": "MT560",
+  "19456": "MT770L",
+  "7168": "MT770L",
+  "17994": "VT0 MAX MASTER",
+  "5194": "VT0 MAX MASTER",
+  "17952": "VT0 MAX",
+  "5152": "VT0 MAX",
+  "17936": "VT0",
+  "5136": "VT0",
+  "18081": "VT0 Air MAX",
+  "5281": "VT0 Air MAX",
+  "17988": "VT1 MAX",
+  "5188": "VT1 MAX",
+  "18961": "VT1 SE",
+  "6673": "VT1 SE",
+  "17941": "VT1",
+  "5141": "VT1",
+  "19210": "VT1S MAX V2",
+  "6922": "VT1S MAX V2",
+  "18026": "VT1S V2",
+  "5226": "VT1S V2",
+  "18037": "VT2 MAX MASTER V2",
+  "5237": "VT2 MAX MASTER V2",
+  "19209": "VT2 MAX V2",
+  "6921": "VT2 MAX V2",
+  "17955": "VT2 MAX",
+  "5155": "VT2 MAX",
+  "19233": "VT2 RT MASTER V2",
+  "6945": "VT2 RT MASTER V2",
+  "19232": "VT2 RT V2",
+  "6944": "VT2 RT V2",
+  "18034": "VT2 ULTRA V2",
+  "5234": "VT2 ULTRA V2",
+  "18024": "VT2 V2",
+  "5224": "VT2 V2",
+  "17954": "VT2",
+  "5154": "VT2",
+  "19218": "VT2 Air MAX V2",
+  "6930": "VT2 Air MAX V2",
+  "18084": "VT2K MAX",
+  "5284": "VT2K MAX",
+  "18038": "VT2S MAX MASTER V2",
+  "5238": "VT2S MAX MASTER V2",
+  "19204": "VT2S MAX V2",
+  "6916": "VT2S MAX V2",
+  "18013": "VT2S V2",
+  "5213": "VT2S V2",
+  "19219": "VT2S Air MAX V2",
+  "6931": "VT2S Air MAX V2",
+  "18029": "VT3 MAX MASTER V2",
+  "5229": "VT3 MAX MASTER V2",
+  "19206": "VT3 MAX V2",
+  "6918": "VT3 MAX V2",
+  "17943": "VT3 MAX",
+  "5143": "VT3 MAX",
+  "18085": "VT3 PRO V2",
+  "5285": "VT3 PRO V2",
+  "18018": "VT3 V2",
+  "5218": "VT3 V2",
+  "17938": "VT3",
+  "5138": "VT3",
+  "19212": "VT3 Air MAX V2",
+  "6924": "VT3 Air MAX V2",
+  "18030": "VT3S MAX MASTER V2",
+  "5230": "VT3S MAX MASTER V2",
+  "17995": "VT3S MAX MASTER",
+  "5195": "VT3S MAX MASTER",
+  "19207": "VT3S MAX V2",
+  "6919": "VT3S MAX V2",
+  "17953": "VT3S MAX",
+  "5153": "VT3S MAX",
+  "18086": "VT3S PRO V2",
+  "5286": "VT3S PRO V2",
+  "18020": "VT3S V2",
+  "5220": "VT3S V2",
+  "17937": "VT3S",
+  "5137": "VT3S",
+  "19213": "VT3S Air MAX V2",
+  "6925": "VT3S Air MAX V2",
+  "18082": "VT3S Air Max",
+  "5282": "VT3S Air Max",
+  "18039": "VT4 MAX MASTER V2",
+  "5239": "VT4 MAX MASTER V2",
+  "19203": "VT4 MAX V2",
+  "6915": "VT4 MAX V2",
+  "18011": "VT4 V2",
+  "5211": "VT4 V2",
+  "19220": "VT4 Air MAX V2",
+  "6932": "VT4 Air MAX V2",
+  "18002": "VT6 MAX",
+  "5202": "VT6 MAX",
+  "18001": "VT6",
+  "5201": "VT6",
+  "18032": "VT7 MAX MASTER V2",
+  "5232": "VT7 MAX MASTER V2",
+  "19205": "VT7 MAX V2",
+  "6917": "VT7 MAX V2",
+  "17942": "VT7 MAX",
+  "5142": "VT7 MAX",
+  "18087": "VT7 PRO V2",
+  "5287": "VT7 PRO V2",
+  "18944": "VT7 SE",
+  "6656": "VT7 SE",
+  "18016": "VT7 V2",
+  "5216": "VT7 V2",
+  "17939": "VT7",
+  "5139": "VT7",
+  "19214": "VT7 Air MAX V2",
+  "6926": "VT7 Air MAX V2",
+  "18033": "VT7S MAX MASTER V2",
+  "5233": "VT7S MAX MASTER V2",
+  "19202": "VT7S MAX V2",
+  "6914": "VT7S MAX V2",
+  "18088": "VT7S PRO V2",
+  "5288": "VT7S PRO V2",
+  "18009": "VT7S V2",
+  "5209": "VT7S V2",
+  "19215": "VT7S Air MAX V2",
+  "6927": "VT7S Air MAX V2",
+  "18040": "VT8 MAX MASTER V2",
+  "5240": "VT8 MAX MASTER V2",
+  "19211": "VT8 MAX V2",
+  "6923": "VT8 MAX V2",
+  "18028": "VT8 V2",
+  "5228": "VT8 V2",
+  "19221": "VT8 Air MAX V2",
+  "6933": "VT8 Air MAX V2",
+  "18035": "VT9 MAX MASTER V2",
+  "5235": "VT9 MAX MASTER V2",
+  "19208": "VT9 MAX V2",
+  "6920": "VT9 MAX V2",
+  "17944": "VT9 MAX",
+  "5144": "VT9 MAX",
+  "18089": "VT9 PRO V2",
+  "5289": "VT9 PRO V2",
+  "18022": "VT9 V2",
+  "5222": "VT9 V2",
+  "17940": "VT9",
+  "5140": "VT9",
+  "19216": "VT9 Air MAX V2",
+  "6928": "VT9 Air MAX V2",
+  "18036": "VT9S MAX MASTER V2",
+  "5236": "VT9S MAX MASTER V2",
+  "19201": "VT9S MAX V2",
+  "6913": "VT9S MAX V2",
+  "18090": "VT9S PRO V2",
+  "5290": "VT9S PRO V2",
+  "18003": "VT9S V2",
+  "5203": "VT9S V2",
+  "19217": "VT9S Air MAX V2",
+  "6929": "VT9S Air MAX V2",
+  "6234": "VT9 Pro",
+  "16778": "VT9 Pro"
+ }
+}
