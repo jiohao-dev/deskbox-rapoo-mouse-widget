@@ -9,6 +9,11 @@
 
 ![卡片效果预览](preview/mouse_card.png)
 
+## 🎬 演示视频
+
+点击观看 / 下载：[promo/deskbox-rapoo-promo.mp4](promo/deskbox-rapoo-promo.mp4)（1280×720 · 30 fps · 30 秒，含音效，演示 DPI / 性能 / 回报率 / 配置切换与详情更新）
+
+
 ## ✨ 功能特性
 
 - **77 款雷柏鼠标自动识别**：自动识别型号、有线 / 2.4G 连接方式。

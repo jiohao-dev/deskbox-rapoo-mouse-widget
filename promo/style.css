@@ -1,0 +1,88 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#05070e;font-family:'Segoe UI','Microsoft YaHei','PingFang SC',system-ui,sans-serif;color:#e8ecf6}
+#stage{position:absolute;width:1280px;height:720px;overflow:hidden;transform-origin:top left;background:radial-gradient(1200px 700px at 18% 12%,#1a2340 0%,#0a0e1c 55%,#05070e 100%)}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none}
+.g1{width:520px;height:520px;left:-120px;top:-160px;background:#2b6cff}
+.g2{width:560px;height:560px;right:-160px;bottom:-220px;background:#18c37a}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 45%,#000 25%,transparent 78%)}
+
+.intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;opacity:0;transform:scale(.94);pointer-events:none;z-index:30}
+.chip{font-size:16px;letter-spacing:.12em;color:#8fa3c8;border:1px solid rgba(140,170,230,.35);padding:8px 18px;border-radius:999px;background:rgba(120,150,220,.08)}
+.intro h1{font-size:84px;line-height:1.08;font-weight:800;letter-spacing:.02em}
+.intro h1 em{font-style:normal;background:linear-gradient(90deg,#5ee6a8,#5bb8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro-sub{font-size:25px;color:#b7c4dd;letter-spacing:.08em}
+.intro-line{font-size:19px;color:#7f8ca8;margin-top:6px}
+.outro-url{font-size:26px;font-family:Consolas,'Cascadia Code',monospace;color:#8fe3b6;background:rgba(60,190,120,.1);border:1px solid rgba(90,220,150,.3);padding:12px 26px;border-radius:14px}
+
+#wrap{position:absolute;inset:0;opacity:0}
+
+/* ===== 真实卡片 300x178，按 1.4 倍放大 ===== */
+#card{position:absolute;left:48px;top:446px;width:300px;height:178px;transform:scale(1.4);transform-origin:top left;background:#1e2028;border:1px solid rgba(255,255,255,.075);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.w-hero{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;border-radius:8px;padding:0 6px;box-shadow:0 0 0 0 rgba(74,222,128,0);transition:none}
+.w-info{display:flex;flex-direction:column;gap:2px;border-radius:6px;padding:2px 3px}
+.w-brand{font-size:10px;color:#7d8597;line-height:1.3;white-space:nowrap}
+.w-model{font-size:14px;font-weight:700;line-height:1.25;color:#f2f4f8;white-space:nowrap}
+.w-conn-row{display:flex;align-items:center;gap:4px}
+.w-conn-ico{width:14px;height:14px;color:#4ade80;flex:0 0 auto}
+.w-badge{font-size:10px;font-weight:600;color:#4ade80;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.35);border-radius:999px;padding:1px 8px;line-height:1.5;white-space:nowrap}
+.w-badge.off{color:#8a93a6;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.w-ver-row{display:flex;align-items:center;gap:3px;height:16px}
+.w-refresh{width:15px;height:15px;display:flex;align-items:center;justify-content:center;color:#8a93a6}
+.w-refresh svg{width:11px;height:11px;display:block;transform-origin:50% 50%}
+.w-ver{font-size:9.5px;color:#8a93a6;line-height:14px;white-space:nowrap}
+.w-imgwrap{display:flex;flex-direction:column;align-items:center;gap:1px}
+.w-imgbox{position:relative;width:72px;height:66px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);overflow:hidden}
+.w-imgbox img{position:absolute;left:9%;top:9%;width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.w-bat-row{display:flex;align-items:center;gap:3px}
+.w-bat-ico{width:13px;height:13px;display:inline-flex;color:#4ade80}
+.w-bat-ico svg{width:100%;height:100%;display:block}
+.w-bat-row b{font-size:10px;font-weight:700;color:#e8ecf5}
+.w-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:44px}
+.w-tile{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.055);border-radius:8px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit;transform-origin:center}
+.w-tile b{font-size:13px;font-weight:700;line-height:1.2;font-family:Consolas,'Cascadia Mono','Microsoft YaHei',monospace;white-space:nowrap}
+.w-tile b.cfg{font-size:11px}
+.w-tile span{font-size:10px;color:#7d8597;line-height:1.2}
+
+/* ===== 弹窗（独立小窗，两列平铺） ===== */
+.popwrap{position:absolute;visibility:hidden;opacity:0;transform-origin:top left;z-index:5}
+.pop{width:100%;height:100%;background:#232531;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 10px 10px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px}
+.pop-title{font-size:11px;color:#8a93a6;padding-left:2px;flex:0 0 auto;line-height:1.4}
+.pop-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-auto-rows:1fr}
+.pop-item{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);border-radius:8px;font-size:13px;font-weight:700;color:#eef2fb;white-space:nowrap}
+.pop-item.sel{background:rgba(108,178,255,.2);border-color:rgba(108,178,255,.7);color:#a8cfff}
+.pop-item.dim{opacity:.36;color:#8a93a6}
+.pop-item.hover{background:rgba(108,178,255,.24);border-color:rgba(108,178,255,.55)}
+.pop-item.dim.hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+
+/* ===== 详情浮层 ===== */
+.pop-detail .pop-title{font-size:12.5px;font-weight:700;color:#eef2fb;padding-left:0}
+.d-row{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#8a93a6;padding:1px 0;line-height:1.45}
+.d-row span{white-space:nowrap}
+.d-row b{color:#eef2fb;font-weight:600;text-align:right}
+.d-div{height:1px;background:rgba(255,255,255,.08);margin:1px 0}
+.d-btn{border-radius:8px;font-size:12px;font-weight:700;padding:8px 6px;text-align:center;white-space:nowrap}
+.d-btn.accent{background:linear-gradient(180deg,#66b0ff,#3f87f0);color:#04122b}
+.d-btn.subtle{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#dfe6f5}
+.d-btn.busy{opacity:.65}
+.d-status{font-size:10.5px;color:#8a93a6;text-align:center;min-height:14px;line-height:1.3}
+.d-status.ok{color:#4ade80}
+
+/* ===== 右侧讲解 ===== */
+#panel{position:absolute;left:560px;top:50%;width:690px;margin-top:-230px}
+#pInner{opacity:1}
+.p-tag{display:inline-block;font-size:15px;letter-spacing:.14em;color:#6ee7a8;border:1px solid rgba(110,231,168,.35);background:rgba(70,200,130,.1);padding:6px 14px;border-radius:999px;margin-bottom:22px}
+#panel h2{font-size:50px;line-height:1.15;font-weight:800;margin-bottom:16px}
+#pDesc{font-size:20px;line-height:1.6;color:#aab6cf;margin-bottom:24px;min-height:64px;max-width:660px}
+#pPoints{list-style:none;display:flex;flex-direction:column;gap:12px}
+#pPoints li{position:relative;font-size:18px;line-height:1.5;color:#d7e0f2;padding-left:26px}
+#pPoints li:before{content:'';position:absolute;left:0;top:9px;width:9px;height:9px;border-radius:50%;background:#6ee7a8;box-shadow:0 0 10px rgba(110,231,168,.8)}
+
+/* ===== 光标 / 涟漪 / 提示 ===== */
+#cursor{position:absolute;left:0;top:0;width:30px;height:30px;z-index:40;pointer-events:none;opacity:0}
+#cursor svg{width:30px;height:30px;display:block;transform-origin:7px 5px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+#ripple{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:rgba(110,231,168,.55);z-index:39;opacity:0;pointer-events:none}
+#toast{position:absolute;z-index:38;left:170px;top:356px;background:#232531;border:1px solid rgba(110,231,168,.45);color:#9ff0c4;font-size:17px;padding:11px 20px;border-radius:12px;opacity:0;pointer-events:none;box-shadow:0 16px 40px rgba(0,0,0,.5);white-space:nowrap}
+#dots{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:9px;z-index:35;opacity:0}
+#dots i{width:26px;height:5px;border-radius:3px;background:rgba(255,255,255,.14)}
+#dots i.on{background:#6ee7a8}
+#mark{position:absolute;right:34px;bottom:22px;font-size:13px;color:#54617c;z-index:35;letter-spacing:.04em}

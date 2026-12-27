@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>雷柏鼠标 DeskBox 卡片 · 宣传动效</title>
+<link rel='stylesheet' href='style.css'>
+</head>
+<body>
+<div id='stage'>
+  <div class='glow g1'></div>
+  <div class='glow g2'></div>
+  <div class='grid-bg'></div>
+
+  <div class='intro' id='intro'>
+    <div class='chip'>DESKBOX 原生桌面卡片</div>
+    <h1>雷柏鼠标 <em>实时状态卡片</em></h1>
+    <div class='intro-sub'>电量 · DPI · 回报率 · 性能模式 · 配置 · 一键切换</div>
+    <div class='intro-line'>77 款型号自动识别 · 官方产品图 · 自动更新</div>
+  </div>
+
+  <div class='intro' id='outro'>
+    <div class='chip'>开源 · MIT LICENSE</div>
+    <h1>DeskBox <em>雷柏鼠标卡片</em></h1>
+    <div class='intro-sub'>77 款型号自动识别 · 一键切换 DPI / 回报率 / 性能 / 配置 · 自动更新</div>
+    <div class='outro-url'>github.com/jiohao-dev/deskbox-rapoo-mouse-widget</div>
+    <div class='intro-line'>下载 Release 里的 rapoo-probe.exe 与 rapoo-mouse.dbxwidget，双击导入即可使用</div>
+  </div>
+
+  <div id='wrap'>
+    <div id='card'>
+      <div class='w-hero' id='wBanner'>
+        <div class='w-info' id='wInfo'>
+          <div class='w-brand'>雷柏 RAPOO · 详情</div>
+          <div class='w-model' id='wModel'>VT3 MAX V2</div>
+          <div class='w-conn-row'>
+            <span class='w-conn-ico' id='wConnIco'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'><path d='M2.5 9.5a15 15 0 0 1 19 0'/><path d='M6 13a10 10 0 0 1 12 0'/><path d='M9.4 16.4a5 5 0 0 1 5.2 0'/><circle cx='12' cy='19.6' r='1.2' fill='currentColor' stroke='none'/></svg></span>
+            <span class='w-badge' id='wConn'>无线 2.4G</span>
+          </div>
+          <div class='w-ver-row'>
+            <span class='w-refresh' id='wRef'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M20 11a8 8 0 0 0-14.3-4.9L4 8'/><path d='M4 4v4h4'/><path d='M4 13a8 8 0 0 0 14.3 4.9L20 16'/><path d='M20 20v-4h-4'/></svg></span>
+            <span class='w-ver' id='wVer'>v1.11.0</span>
+          </div>
+        </div>
+        <div class='w-imgwrap' id='wImgWrap'>
+          <div class='w-imgbox'><img id='wImg' src='../images/vt3_max_v2.png' alt=''></div>
+          <div class='w-bat-row'><span class='w-bat-ico' id='wBatIco'><svg viewBox='0 0 24 24'><rect x='2' y='7' width='17' height='10' rx='2.2' fill='none' stroke='currentColor' stroke-width='1.8'/><rect x='4.2' y='9.2' width='11' height='5.6' rx='1' fill='currentColor'/><rect x='20.4' y='10' width='2' height='4' rx='1' fill='currentColor'/></svg></span><b id='wBat'>98%</b></div>
+        </div>
+      </div>
+      <div class='w-pills'>
+        <div class='w-tile' id='tDpi'><b id='vDpi'>1200</b><span>DPI</span></div>
+        <div class='w-tile' id='tRate'><b id='vRate'>1000</b><span>回报率</span></div>
+        <div class='w-tile' id='tPerf'><b id='vPerf'>🎮火力</b><span>性能</span></div>
+        <div class='w-tile' id='tCfg'><b class='cfg' id='vCfg'>CFG1</b><span>方案</span></div>
+      </div>
+    </div>
+
+    <div class='popwrap' id='popDpi'><div class='pop'><div class='pop-title'>选择 DPI 档位</div><div class='pop-grid' id='gridDpi'></div></div></div>
+    <div class='popwrap' id='popRate'><div class='pop'><div class='pop-title'>选择回报率</div><div class='pop-grid' id='gridRate'></div></div></div>
+    <div class='popwrap' id='popPerf'><div class='pop'><div class='pop-title'>性能模式</div><div class='pop-grid' id='gridPerf'></div></div></div>
+    <div class='popwrap' id='popCfg'><div class='pop'><div class='pop-title'>选择配置</div><div class='pop-grid' id='gridCfg'></div></div></div>
+
+    <div class='popwrap pop-detail' id='popDetail'>
+      <div class='pop'>
+        <div class='pop-title'>雷柏官方网页驱动 RAPOO HUB</div>
+        <div class='d-row'><span>当前型号</span><b id='dModel'>VT3 MAX V2</b></div>
+        <div class='d-row'><span>DPI / 回报率</span><b id='dMetric'>1200 DPI · 1000 Hz · 🎮火力</b></div>
+        <div class='d-row'><span>配置名称</span><b id='dCfg'>CFG1</b></div>
+        <div class='d-row'><span>连接方式</span><b id='dConn'>无线 2.4G · 电量 98%</b></div>
+        <div class='d-row'><span>卡片版本</span><b>v1.11.0</b></div>
+        <div class='d-div'></div>
+        <div class='d-btn accent' id='dOpen'>↗ 打开雷柏官方网页驱动</div>
+        <div class='d-btn subtle' id='dCheck'>↻ 立即检查更新</div>
+        <div class='d-status' id='dResult'></div>
+      </div>
+    </div>
+
+    <div id='panel'><div id='pInner'>
+      <div class='p-tag' id='pTag'>01 · 自动识别</div>
+      <h2 id='pTitle'></h2>
+      <p id='pDesc'></p>
+      <ul id='pPoints'></ul>
+    </div></div>
+  </div>
+
+  <div id='cursor'><svg viewBox='0 0 24 24'><path d='M4 2 L4 20 L9.2 15.4 L12.6 22 L15.6 20.6 L12.3 14.2 L19 13.8 Z' fill='#ffffff' stroke='#0b1020' stroke-width='1.4' stroke-linejoin='round'/></svg></div>
+  <div id='ripple'></div>
+  <div id='toast'></div>
+  <div id='dots'><i></i><i></i><i></i><i></i><i></i></div>
+  <div id='mark'>DeskBox · 雷柏鼠标卡片 · MIT License</div>
+</div>
+<script src='promo.js'></script>
+</body>
+</html>
