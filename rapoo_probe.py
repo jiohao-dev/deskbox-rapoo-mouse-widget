@@ -808,7 +808,7 @@ def read_status_frame(h):
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.10.5"
+APP_VERSION = "1.10.7"
 AUTOUPDATE_TEST_RELEASE = False
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")
