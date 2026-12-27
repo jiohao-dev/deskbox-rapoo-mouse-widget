@@ -905,14 +905,15 @@ Remove-Item "{ps1_path}" -Force -ErrorAction SilentlyContinue
 '''
                 with open(ps1_path, "w", encoding="utf-8-sig") as f:
                     f.write(ps1_content)
-                # 使用 CREATE_BREAKAWAY_FROM_JOB (0x01000000) + DETACHED_PROCESS (0x8) + CREATE_NEW_PROCESS_GROUP (0x200)
-                # 脱离 DeskBox 的 Job Object，防止本进程退出时 PowerShell 更新脚本被一并终止
+                # 注意：Windows 下不要使用 DETACHED_PROCESS(0x8) 启动 PowerShell（会导致其静默退出）。
+                # 使用 CREATE_NO_WINDOW(0x08000000) + CREATE_NEW_PROCESS_GROUP(0x200) + BREAKAWAY_FROM_JOB(0x1000000)
+                # 既无窗口弹出，又能脱离 DeskBox 的 Job Object 独立存活至更新完成。
                 spawned = False
-                for flags in (0x00000008 | 0x00000200 | 0x01000000, 0x00000008 | 0x00000200):
+                for flags in (0x08000000 | 0x00000200 | 0x01000000, 0x08000000):
                     try:
                         subprocess.Popen(
-                            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1_path],
-                            creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps1_path],
+                            creationflags=flags
                         )
                         spawned = True
                         break
