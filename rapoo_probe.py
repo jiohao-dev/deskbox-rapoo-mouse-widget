@@ -87,6 +87,15 @@ def load_options_cache(pid):
     return None
 
 
+def build_compact_options_payload(dev, cfg_idx):
+    """生成精简选项串（供 stateMap 传输，体积小、解析快）。"""
+    cur_gear, count, xs = read_dpi_gears(dev, cfg_idx)
+    dpis = [[g, x] for g, x in xs]
+    cur_c = cfg_idx & 7
+    cfgs = [[i, nm] for i, nm in list_existing_configs(dev, cur_c)]
+    return {"c": cur_c, "d": dpis, "k": cfgs}
+
+
 def save_options_cache(pid, options):
     try:
         os.makedirs(os.path.dirname(OPTIONS_CACHE), exist_ok=True)
@@ -514,7 +523,29 @@ def run_poll():
             out["m_sensorModeVal"] = str(sensor_mode_val)
             out["m_sensorModeColor"] = col
             out["m_mode"] = f"{icon}{short}"
-        out["m_cfgIdx"] = str(cfg_idx & 7)
+        # 附带精简选项串（通过本地缓存按 cfg 存储，避免每次轮询读 EEPROM；切换配置后首次读一次）
+        cfg_cur = int(cfg_idx or 0) & 7
+        out["m_cfgIdx"] = str(cfg_cur)
+        opts_payload = None
+        cache_file = os.path.join(os.path.dirname(OPTIONS_CACHE), f"opts_compact_{pid}_{cfg_cur}.json")
+        try:
+            if os.path.isfile(cache_file) and time.time() - os.path.getmtime(cache_file) < 600:
+                opts_payload = json.load(open(cache_file, encoding="utf-8"))
+        except Exception:
+            opts_payload = None
+        if opts_payload is None:
+            try:
+                with hid_bus_lock(pid, timeout_ms=1500):
+                    d = open_dev(info)
+                    try:
+                        opts_payload = build_compact_options_payload(d, cfg_cur)
+                    finally:
+                        close_dev(d)
+                json.dump(opts_payload, open(cache_file, "w", encoding="utf-8"))
+            except Exception:
+                opts_payload = None
+        if opts_payload:
+            out["m_optPayload"] = json.dumps(opts_payload, ensure_ascii=True, separators=(",", ":"))
     except Exception as e:
         out["m_summary"] = f"读取异常: {str(e)[:30]}"
     emit(out)
@@ -777,7 +808,7 @@ def read_status_frame(h):
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.10.4"
+APP_VERSION = "1.10.5"
 AUTOUPDATE_TEST_RELEASE = False
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")
