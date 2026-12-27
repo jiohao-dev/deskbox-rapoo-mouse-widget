@@ -4,9 +4,13 @@
   rapoo-probe.exe                   单次读取，输出一行 JSON 后立即退出（兼容旧版 command 数据源）
   rapoo-probe.exe --watch           后台常驻模式：由 DeskBox 的 command.run(longRunning) 启动，
                                     监听接收器状态广播帧，数值变化时立即输出 JSON 行，并每 2 秒心跳
-  rapoo-probe.exe --cycle-dpi       切换到下一个已启用的 DPI 档位，输出新状态 JSON
-  rapoo-probe.exe --cycle-rate      切换到下一个回报率档位，输出新状态 JSON
-  rapoo-probe.exe --cycle-config    切换到下一个已有配置，输出新状态 JSON
+  rapoo-probe.exe --options         读取可选的 DPI 档位、回报率、已有配置列表（含当前状态 JSON）
+  rapoo-probe.exe --set-dpi <档位>    直接切换到指定 DPI 档位序号（0 起），输出新状态 JSON
+  rapoo-probe.exe --set-rate <值>     直接切换到指定回报率编码（8/4/2/1/132/130/129），输出新状态 JSON
+  rapoo-probe.exe --set-config <槽位> 直接切换到指定配置槽位（0~7），输出新状态 JSON
+  rapoo-probe.exe --cycle-dpi       切换到下一个已启用的 DPI 档位（兼容旧版），输出新状态 JSON
+  rapoo-probe.exe --cycle-rate      切换到下一个回报率档位（兼容旧版），输出新状态 JSON
+  rapoo-probe.exe --cycle-config    切换到下一个已有配置（兼容旧版），输出新状态 JSON
 """
 import json
 import os
@@ -28,6 +32,36 @@ if os.path.isfile(os.path.join(BASE_DIR, "rapoo_models.json")):
 VALID_RR = {8: 125, 4: 250, 2: 500, 1: 1000, 132: 2000, 130: 4000, 129: 8000}
 RR_ORDER = [8, 4, 2, 1, 132, 130, 129]
 BAT_CACHE = os.path.join(os.environ.get("TEMP") or EXE_DIR, "rapoo_probe_bat.json")
+
+
+class hid_bus_lock:
+    """跨进程互斥锁：避免 --watch 后台轮询与 --set-* 写入同时占用 HID 命令/响应通道。"""
+
+    def __init__(self, pid=None, timeout_ms=4000):
+        self.name = f"Local\\RapooDeskBoxProbeBus_{int(pid or 0)}"
+        self.timeout_ms = timeout_ms
+        self.handle = None
+
+    def __enter__(self):
+        if os.name == "nt":
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            self.handle = k32.CreateMutexW(None, False, self.name)
+            if self.handle:
+                r = k32.WaitForSingleObject(self.handle, self.timeout_ms)
+                if r not in (0, 0x80):  # WAIT_OBJECT_0 or WAIT_ABANDONED
+                    k32.CloseHandle(self.handle)
+                    self.handle = None
+                    raise RuntimeError("鼠标通信通道繁忙，请稍后重试")
+        return self
+
+    def __exit__(self, *exc):
+        if self.handle:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            k32.ReleaseMutex(self.handle)
+            k32.CloseHandle(self.handle)
+            self.handle = None
 
 
 def dpi_color(dpi):
@@ -174,11 +208,84 @@ def read_metrics(dev, cfg_idx=None):
     return dpi, VALID_RR[rr_val], name, cfg_idx
 
 
+def read_dpi_gears(dev, cfg_idx):
+    """返回 (当前档位序号, 启用档位数, [(gear_idx, dpi_x), ...])。"""
+    c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 664), 1, retries=3, timeout=0.5)
+    gear = c1[0] if c1 and 0 <= c1[0] < 7 else 0
+    en_b = dev.read_eeprom(dev.slot_addr(cfg_idx, 662), 1, retries=3, timeout=0.5)
+    enable_idx = en_b[0] if en_b and 0 <= en_b[0] < 7 else 6
+    count = max(1, min(7, enable_idx + 1))
+    xs = []
+    raw = dev.read_eeprom(dev.slot_addr(cfg_idx, 648), 14, retries=3, timeout=0.6)
+    for g in range(count):
+        pos = g * 2
+        x = (raw[pos] | (raw[pos + 1] << 8)) if raw and pos + 1 < len(raw) else 0
+        if x < 50:
+            x = 400 * (g + 1)
+        xs.append((g, x))
+    if gear >= count:
+        gear = 0
+    return gear, count, xs
+
+
+def list_existing_configs(dev, cur_cfg):
+    """返回已有配置 [(index, name), ...]，至少包含当前配置。"""
+    existing = []
+    for i in range(8):
+        try:
+            raw = dev.read_eeprom(dev.slot_addr(i, 1004), 16, retries=1, timeout=0.35)
+            if raw and any(b not in (0, 255) for b in raw[:15]):
+                existing.append((i, read_config_name(dev, i)))
+        except Exception:
+            pass
+    if cur_cfg not in [i for i, _ in existing]:
+        existing.append((cur_cfg, read_config_name(dev, cur_cfg)))
+        existing.sort(key=lambda t: t[0])
+    return existing
+
+
+def build_options(dev, cfg_idx):
+    """构造卡片弹窗列表数据（附带当前项高亮标记）。"""
+    cur_gear, _count, xs = read_dpi_gears(dev, cfg_idx)
+    dpis = [
+        {
+            "value": str(g),
+            "label": f"{x} DPI",
+            "sub": f"档位 {g + 1}" + (" · 当前" if g == cur_gear else ""),
+            "active": "true" if g == cur_gear else "false",
+        }
+        for g, x in xs
+    ]
+    c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 1, retries=2, timeout=0.5)
+    rr_cur = c1[0] if c1 else 1
+    rates = [
+        {
+            "value": str(val),
+            "label": f"{hz} Hz",
+            "sub": "当前回报率" if val == rr_cur else ("有线/无线高刷" if hz >= 2000 else "低功耗回报率"),
+            "active": "true" if val == rr_cur else "false",
+        }
+        for val, hz in [(v, VALID_RR[v]) for v in RR_ORDER]
+    ]
+    cur_cfg = read_current_cfg_idx(dev)
+    cfgs = [
+        {
+            "value": str(i),
+            "label": name,
+            "sub": f"配置 {i + 1}" + (" · 当前" if i == cur_cfg else ""),
+            "active": "true" if i == cur_cfg else "false",
+        }
+        for i, name in list_existing_configs(dev, cur_cfg)
+    ]
+    return {"dpis": dpis, "rates": rates, "cfgs": cfgs}
+
+
 def read_metrics_transient(info, cfg_idx=None):
     dev = None
     try:
-        dev = open_dev(info)
-        return read_metrics(dev, cfg_idx)
+        with hid_bus_lock(info.get("pid") if info else None, timeout_ms=2500):
+            dev = open_dev(info)
+            return read_metrics(dev, cfg_idx)
     except Exception:
         return None
     finally:
@@ -188,8 +295,9 @@ def read_metrics_transient(info, cfg_idx=None):
 def read_name_transient(info, cfg_idx):
     dev = None
     try:
-        dev = open_dev(info)
-        return read_config_name(dev, cfg_idx)
+        with hid_bus_lock(info.get("pid") if info else None, timeout_ms=2500):
+            dev = open_dev(info)
+            return read_config_name(dev, cfg_idx)
     except Exception:
         return None
     finally:
@@ -301,7 +409,16 @@ def run_once():
 
 # ---------------- 点击修改参数 ----------------
 
-def run_action(action):
+def switch_config(dev, next_cfg, cur_cfg):
+    if next_cfg != cur_cfg:
+        dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+        time.sleep(0.12)
+        if read_current_cfg_idx(dev) != next_cfg:
+            dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+            time.sleep(0.12)
+
+
+def run_action(action, target=None, with_options=False):
     out = offline_output()
     try:
         from rapoo import detect_rapoo_mouse
@@ -311,72 +428,71 @@ def run_action(action):
             return
         pid = info.get("pid")
         bat, charging = load_bat_cache(pid)
-        dev = open_dev(info)
-        try:
-            if action == "--cycle-dpi":
+        with hid_bus_lock(pid, timeout_ms=5000):
+            dev = open_dev(info)
+            try:
                 cfg = read_current_cfg_idx(dev)
-                c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 16, retries=3, timeout=0.6)
-                c2 = dev.read_eeprom(dev.slot_addr(cfg, 656), 16, retries=3, timeout=0.6)
-                gear = c2[8] if len(c2) > 8 and 0 <= c2[8] < 7 else 0
-                enable_idx = c2[6] if len(c2) > 6 and 0 <= c2[6] < 7 else 6
-                count = max(1, min(7, enable_idx + 1))
-                next_gear = (gear + 1) % count
-                dev.write_eeprom(dev.slot_addr(cfg, 664), [next_gear])
-                time.sleep(0.08)
-                metrics = read_metrics(dev, cfg)
-                cfg_final = cfg
-            elif action == "--cycle-rate":
-                cfg = read_current_cfg_idx(dev)
-                c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 16, retries=3, timeout=0.6)
-                rr_val = c1[0] if c1 else 1
-                if rr_val in RR_ORDER:
-                    next_rr = RR_ORDER[(RR_ORDER.index(rr_val) + 1) % len(RR_ORDER)]
+                if action in ("--options", "--cycle-dpi") or action == "--set-dpi":
+                    cur_gear, count, _xs = read_dpi_gears(dev, cfg)
                 else:
-                    next_rr = 1
-                dev.write_eeprom(dev.slot_addr(cfg, 640), [next_rr])
-                time.sleep(0.08)
+                    cur_gear, count = 0, 7
+
+                if action == "--options":
+                    pass
+                elif action == "--set-dpi":
+                    g = int(target)
+                    if not (0 <= g < count):
+                        raise ValueError(f"DPI 档位超出范围 (0~{count - 1})")
+                    if g != cur_gear:
+                        dev.write_eeprom(dev.slot_addr(cfg, 664), [g])
+                        time.sleep(0.1)
+                elif action == "--set-rate":
+                    rv = int(target)
+                    if rv not in VALID_RR:
+                        raise ValueError("不支持的回报率档位")
+                    cur_rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.5)
+                    if rv != (cur_rr_b[0] if cur_rr_b else 1):
+                        dev.write_eeprom(dev.slot_addr(cfg, 640), [rv])
+                        time.sleep(0.1)
+                elif action == "--set-config":
+                    idx = int(target)
+                    valid = [i for i, _ in list_existing_configs(dev, cfg)]
+                    if idx not in valid:
+                        raise ValueError("该配置槽位不存在")
+                    switch_config(dev, idx, cfg)
+                    cfg = idx
+                elif action == "--cycle-dpi":
+                    dev.write_eeprom(dev.slot_addr(cfg, 664), [(cur_gear + 1) % count])
+                    time.sleep(0.08)
+                elif action == "--cycle-rate":
+                    c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=3, timeout=0.6)
+                    rr_val = c1[0] if c1 else 1
+                    next_rr = RR_ORDER[(RR_ORDER.index(rr_val) + 1) % len(RR_ORDER)] if rr_val in RR_ORDER else 1
+                    dev.write_eeprom(dev.slot_addr(cfg, 640), [next_rr])
+                    time.sleep(0.08)
+                elif action == "--cycle-config":
+                    existing = [i for i, _ in list_existing_configs(dev, cfg)]
+                    next_cfg = existing[(existing.index(cfg) + 1) % len(existing)] if len(existing) > 1 else cfg
+                    switch_config(dev, next_cfg, cfg)
+                    cfg = next_cfg
+
                 metrics = read_metrics(dev, cfg)
-                cfg_final = cfg
-            elif action == "--cycle-config":
-                cur = read_current_cfg_idx(dev)
-                existing = []
-                for i in range(8):
+                if metrics:
+                    dpi, rr_hz, name, _ = metrics
+                    out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
+                else:
+                    out = build_output(info, bat=bat, charging=charging)
+                if with_options or action == "--options":
                     try:
-                        raw = dev.read_eeprom(dev.slot_addr(i, 1004), 16, retries=1, timeout=0.35)
-                        if raw and any(b not in (0, 255) for b in raw[:15]):
-                            existing.append(i)
+                        out["options"] = build_options(dev, read_current_cfg_idx(dev))
                     except Exception:
                         pass
-                if cur not in existing:
-                    existing.append(cur)
-                    existing.sort()
-                if len(existing) <= 1:
-                    next_cfg = cur
-                else:
-                    next_cfg = existing[(existing.index(cur) + 1) % len(existing)]
-                if next_cfg != cur:
-                    dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
-                    time.sleep(0.12)
-                    if read_current_cfg_idx(dev) != next_cfg:
-                        dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
-                        time.sleep(0.12)
-                cfg_final = next_cfg
-                metrics = read_metrics(dev, cfg_final)
-            else:
-                metrics = read_metrics(dev)
-                cfg_final = metrics[3] if metrics else 0
-
-            if metrics:
-                dpi, rr_hz, name, _ = metrics
-                out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
-            else:
-                out = build_output(info, bat=bat, charging=charging)
-        finally:
-            close_dev(dev)
+            finally:
+                close_dev(dev)
     except Exception as e:
-        out = offline_output()
         out["m_online"] = "true"
-        out["m_summary"] = f"修改失败: {str(e)[:36]}"
+        out["m_summary"] = f"操作失败: {str(e)[:36]}"
+        out["error"] = str(e)[:80]
     emit(out)
 
 
@@ -617,12 +733,23 @@ def main():
     args = sys.argv[1:]
     if "--watch" in args:
         run_watch()
+    elif "--options" in args:
+        run_action("--options")
+    elif "--set-dpi" in args:
+        i = args.index("--set-dpi")
+        run_action("--set-dpi", args[i + 1] if i + 1 < len(args) else None, with_options=True)
+    elif "--set-rate" in args:
+        i = args.index("--set-rate")
+        run_action("--set-rate", args[i + 1] if i + 1 < len(args) else None, with_options=True)
+    elif "--set-config" in args:
+        i = args.index("--set-config")
+        run_action("--set-config", args[i + 1] if i + 1 < len(args) else None, with_options=True)
     elif "--cycle-dpi" in args:
-        run_action("--cycle-dpi")
+        run_action("--cycle-dpi", with_options=True)
     elif "--cycle-rate" in args:
-        run_action("--cycle-rate")
+        run_action("--cycle-rate", with_options=True)
     elif "--cycle-config" in args:
-        run_action("--cycle-config")
+        run_action("--cycle-config", with_options=True)
     else:
         run_once()
 

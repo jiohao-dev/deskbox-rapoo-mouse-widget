@@ -1,6 +1,6 @@
 // 雷柏鼠标 DeskBox 卡片：
 // 1. 由 DeskBox 以常驻后台模式运行 rapoo-probe.exe --watch，实时接收鼠标状态 JSON 行。
-// 2. 点击 DPI / 回报率 / 配置磁贴时，调用 rapoo-probe.exe 对应参数切换命令并立即刷新卡片。
+// 2. 点击 DPI / 回报率 / 配置磁贴弹出原生选项列表（Popover），选择具体档位后直接写入鼠标。
 
 const FIELDS = [
   "m_online", "m_model", "m_img", "m_conn", "m_connText", "m_connIcon",
@@ -9,9 +9,21 @@ const FIELDS = [
   "m_summary", "m_updated"
 ];
 
+const PICKER_META = {
+  dpi: { popoverId: "dpiPicker", setArg: "--set-dpi", title: "DPI" },
+  rate: { popoverId: "ratePicker", setArg: "--set-rate", title: "回报率" },
+  cfg: { popoverId: "configPicker", setArg: "--set-config", title: "配置" }
+};
+
 function getProbePath(ctx) {
   if (!ctx.settings) return "";
   return String(ctx.settings.probePath || "").trim();
+}
+
+function ensureComputed(ctx) {
+  if (!ctx.computed.dpiOptions) ctx.computed.dpiOptions = [];
+  if (!ctx.computed.rateOptions) ctx.computed.rateOptions = [];
+  if (!ctx.computed.configOptions) ctx.computed.configOptions = [];
 }
 
 function startWatch(ctx, exe) {
@@ -35,6 +47,44 @@ function startWatch(ctx, exe) {
   ]);
 }
 
+function applyOptions(ctx, opts) {
+  if (!opts || typeof opts !== "object") return;
+  ensureComputed(ctx);
+  if (Array.isArray(opts.dpis)) ctx.computed.dpiOptions = opts.dpis;
+  if (Array.isArray(opts.rates)) ctx.computed.rateOptions = opts.rates;
+  if (Array.isArray(opts.cfgs)) ctx.computed.configOptions = opts.cfgs;
+  refreshHighlights(ctx);
+}
+
+function refreshHighlights(ctx) {
+  ensureComputed(ctx);
+  const curDpi = String(ctx.state.m_dpi || "");
+  const curRate = String(ctx.state.m_rate || "");
+  const curCfg = String(ctx.state.m_config || "");
+  const mark = function (list, isActive) {
+    return list.map(function (it) {
+      const on = isActive(it);
+      const baseSub = String(it.baseSub || String(it.sub || "").replace(" · 当前", "").replace("✓ 当前使用", ""));
+      const next = {};
+      for (const k in it) next[k] = it[k];
+      next.baseSub = baseSub;
+      next.active = on ? "true" : "false";
+      next.tone = on ? "accent" : "subtle";
+      next.sub = on ? "✓ 当前使用" : baseSub;
+      return next;
+    });
+  };
+  ctx.computed.dpiOptions = mark(ctx.computed.dpiOptions || [], function (it) {
+    return String(it.label || "") === curDpi + " DPI";
+  });
+  ctx.computed.rateOptions = mark(ctx.computed.rateOptions || [], function (it) {
+    return String(it.label || "") === curRate + " Hz";
+  });
+  ctx.computed.configOptions = mark(ctx.computed.configOptions || [], function (it) {
+    return String(it.label || "") === curCfg;
+  });
+}
+
 function applyPayload(ctx, text) {
   if (!text) return false;
   let d;
@@ -49,47 +99,86 @@ function applyPayload(ctx, text) {
       ctx.state[k] = String(d[k]);
     }
   }
+  if (d.options) applyOptions(ctx, d.options);
+  else refreshHighlights(ctx);
   ctx.state._probeBeat = String(Date.now());
   ctx.state._probeStatus = "ok";
   return true;
 }
 
-function runAction(ctx, arg, label) {
+function openPicker(ctx, kind) {
+  const meta = PICKER_META[kind];
+  if (!meta) return;
   const exe = getProbePath(ctx);
+  ctx.state._pickerKind = kind;
   if (!exe) {
     ctx.state.m_summary = "请先在设置中选择 rapoo-probe.exe 路径";
     return;
   }
+  ensureComputed(ctx);
+  refreshHighlights(ctx);
+  ctx.state._pickerLoading = "true";
+  ctx.dispatch([
+    { type: "popover.open", popoverId: meta.popoverId },
+    {
+      type: "command.run",
+      jobKey: "rapooOptions",
+      executable: exe,
+      arguments: ["--options"],
+      longRunning: false,
+      timeoutMs: 8000,
+      onComplete: "onOptionsComplete"
+    }
+  ]);
+}
+
+export function openDpiPicker(ctx) {
+  openPicker(ctx, "dpi");
+}
+
+export function openRatePicker(ctx) {
+  openPicker(ctx, "rate");
+}
+
+export function openConfigPicker(ctx) {
+  openPicker(ctx, "cfg");
+}
+
+export function pickOption(ctx) {
+  if (!ctx || !ctx.state) return;
+  const exe = getProbePath(ctx);
+  const ev = ctx.event || {};
+  const value = String(ev.arg !== undefined && ev.arg !== null ? ev.arg : "").trim();
+  const kind = String(ctx.state._pickerKind || "dpi");
+  const meta = PICKER_META[kind] || PICKER_META.dpi;
+  if (!exe) {
+    ctx.state.m_summary = "请先在设置中选择 rapoo-probe.exe 路径";
+    return;
+  }
+  ctx.dispatch({ type: "popover.close", popoverId: meta.popoverId });
+  if (!value || value === "undefined" || value === "null") return;
   if (String(ctx.state._actionBusy || "") === "true") return;
+
   ctx.state._actionBusy = "true";
-  ctx.state._actionType = arg;
-  ctx.state._actionLabel = label;
+  ctx.state._actionType = meta.setArg;
+  ctx.state._actionLabel = meta.title;
+  ctx.state.m_summary = "正在设置" + meta.title + "…";
   ctx.dispatch({
     type: "command.run",
     id: "mouseAction",
     jobKey: "rapooAction",
     executable: exe,
-    arguments: [arg],
+    arguments: [meta.setArg, value],
     longRunning: false,
-    timeoutMs: 8000,
+    timeoutMs: 10000,
     onComplete: "onRapooActionComplete"
   });
 }
 
-export function cycleDpi(ctx) {
-  runAction(ctx, "--cycle-dpi", "DPI");
-}
-
-export function cycleRate(ctx) {
-  runAction(ctx, "--cycle-rate", "回报率");
-}
-
-export function cycleConfig(ctx) {
-  runAction(ctx, "--cycle-config", "配置");
-}
-
 export function onInit(ctx) {
+  ensureComputed(ctx);
   ctx.state._probeBeat = String(Date.now());
+  ctx.state._pickerKind = "dpi";
   const exe = getProbePath(ctx);
   if (!exe) {
     ctx.state._probeStatus = "no_path";
@@ -109,6 +198,16 @@ export function onRapooComplete(ctx, res) {
   ctx.state._probeStatus = "stopped";
   if (!res || !res.cancelled) {
     ctx.state.m_summary = "读取器已退出，正在自动重连…";
+  }
+}
+
+export function onOptionsComplete(ctx, res) {
+  ctx.state._pickerLoading = "false";
+  if (!res || res.cancelled) return;
+  const raw = res.text || (res.data && res.data.stdout) || "";
+  const lines = String(raw).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (applyPayload(ctx, lines[i])) break;
   }
 }
 

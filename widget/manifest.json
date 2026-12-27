@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；DeskBox 后台常驻 rapoo-probe.exe --watch 实时刷新，点击 DPI / 回报率 / 配置磁贴即可直接修改鼠标参数。",
+  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；DeskBox 后台常驻实时刷新，点击 DPI / 回报率 / 配置磁贴弹出列表直接选择参数。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -39,7 +39,9 @@
     "_probeStatus": "idle",
     "_actionBusy": "false",
     "_actionType": "",
-    "_actionLabel": ""
+    "_actionLabel": "",
+    "_pickerKind": "dpi",
+    "_pickerLoading": "false"
   },
   "capsule": {
     "glyph": "🖱️",
@@ -64,6 +66,27 @@
       "height": 250,
       "placement": "bottom",
       "root": "mp_root"
+    },
+    "dpiPicker": {
+      "title": "选择 DPI 档位",
+      "width": 240,
+      "height": 340,
+      "placement": "top",
+      "root": "pk_dpi_root"
+    },
+    "ratePicker": {
+      "title": "选择回报率",
+      "width": 240,
+      "height": 330,
+      "placement": "top",
+      "root": "pk_rate_root"
+    },
+    "configPicker": {
+      "title": "选择配置",
+      "width": 240,
+      "height": 210,
+      "placement": "top",
+      "root": "pk_cfg_root"
     }
   },
   "root": "m_main",
@@ -220,13 +243,13 @@
       "spacing": 1,
       "onClick": {
         "type": "script.run",
-        "fn": "cycleDpi"
+        "fn": "openDpiPicker"
       },
       "children": [
         "m_p1_t",
         "m_p1_s"
       ],
-      "tooltip": "点击切换下一个 DPI 档位"
+      "tooltip": "点击选择 DPI 档位"
     },
     "m_p1_t": {
       "type": "Text",
@@ -239,7 +262,7 @@
     },
     "m_p1_s": {
       "type": "Text",
-      "text": "DPI",
+      "text": "DPI ▾",
       "style": "caption",
       "color": "muted",
       "maxLines": 1,
@@ -252,13 +275,13 @@
       "spacing": 1,
       "onClick": {
         "type": "script.run",
-        "fn": "cycleRate"
+        "fn": "openRatePicker"
       },
       "children": [
         "m_p2_t",
         "m_p2_s"
       ],
-      "tooltip": "点击切换下一个回报率档位"
+      "tooltip": "点击选择回报率档位"
     },
     "m_p2_t": {
       "type": "Text",
@@ -271,7 +294,7 @@
     },
     "m_p2_s": {
       "type": "Text",
-      "text": "回报率",
+      "text": "回报率 ▾",
       "style": "caption",
       "color": "muted",
       "maxLines": 1,
@@ -284,13 +307,13 @@
       "spacing": 1,
       "onClick": {
         "type": "script.run",
-        "fn": "cycleConfig"
+        "fn": "openConfigPicker"
       },
       "children": [
         "m_p3_t",
         "m_p3_s"
       ],
-      "tooltip": "点击切换下一个配置"
+      "tooltip": "点击切换配置方案"
     },
     "m_p3_t": {
       "type": "Text",
@@ -303,7 +326,7 @@
     },
     "m_p3_s": {
       "type": "Text",
-      "text": "配置名称",
+      "text": "配置名称 ▾",
       "style": "caption",
       "color": "muted",
       "maxLines": 1,
@@ -396,6 +419,240 @@
       "type": "Spacer",
       "column": 3,
       "width": 0
+    },
+    "pk_dpi_root": {
+      "type": "Stack",
+      "padding": "4,2,8,6",
+      "spacing": 6,
+      "children": [
+        "pk_dpi_hint",
+        "pk_dpi_scroll",
+        "pk_dpi_empty",
+        "pk_dpi_foot"
+      ]
+    },
+    "pk_dpi_hint": {
+      "type": "Text",
+      "text": "点击档位立即应用到鼠标",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1
+    },
+    "pk_dpi_list": {
+      "type": "List",
+      "items": "$computed.dpiOptions",
+      "itemTemplate": "pk_dpi_row"
+    },
+    "pk_dpi_empty": {
+      "type": "Text",
+      "text": "正在读取档位…",
+      "style": "caption",
+      "color": "muted",
+      "when": "${$computed.dpiOptions.length == 0}",
+      "horizontalAlignment": "center"
+    },
+    "pk_dpi_row": {
+      "type": "Card",
+      "tone": "${$item.tone}",
+      "padding": "6,10,6,10",
+      "spacing": 1,
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickOption",
+        "arg": "${$item.value}"
+      },
+      "children": [
+        "pk_dpi_label",
+        "pk_dpi_sub"
+      ]
+    },
+    "pk_dpi_label": {
+      "type": "Text",
+      "text": "${$item.label}",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "color": "default"
+    },
+    "pk_dpi_sub": {
+      "type": "Text",
+      "text": "${$item.sub}",
+      "style": "caption",
+      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
+      "maxLines": 1
+    },
+    "pk_dpi_foot": {
+      "type": "Button",
+      "text": "关闭",
+      "variant": "ghost",
+      "horizontalAlignment": "stretch",
+      "onClick": {
+        "type": "popover.close",
+        "popoverId": "dpiPicker"
+      }
+    },
+    "pk_rate_root": {
+      "type": "Stack",
+      "padding": "4,2,8,6",
+      "spacing": 6,
+      "children": [
+        "pk_rate_hint",
+        "pk_rate_scroll",
+        "pk_rate_empty",
+        "pk_rate_foot"
+      ]
+    },
+    "pk_rate_hint": {
+      "type": "Text",
+      "text": "选择后立即写入鼠标回报率",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1
+    },
+    "pk_rate_list": {
+      "type": "List",
+      "items": "$computed.rateOptions",
+      "itemTemplate": "pk_rate_row"
+    },
+    "pk_rate_empty": {
+      "type": "Text",
+      "text": "正在读取回报率…",
+      "style": "caption",
+      "color": "muted",
+      "when": "${$computed.rateOptions.length == 0}",
+      "horizontalAlignment": "center"
+    },
+    "pk_rate_row": {
+      "type": "Card",
+      "tone": "${$item.tone}",
+      "padding": "6,10,6,10",
+      "spacing": 1,
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickOption",
+        "arg": "${$item.value}"
+      },
+      "children": [
+        "pk_rate_label",
+        "pk_rate_sub"
+      ]
+    },
+    "pk_rate_label": {
+      "type": "Text",
+      "text": "${$item.label}",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "color": "default"
+    },
+    "pk_rate_sub": {
+      "type": "Text",
+      "text": "${$item.sub}",
+      "style": "caption",
+      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
+      "maxLines": 1
+    },
+    "pk_rate_foot": {
+      "type": "Button",
+      "text": "关闭",
+      "variant": "ghost",
+      "horizontalAlignment": "stretch",
+      "onClick": {
+        "type": "popover.close",
+        "popoverId": "ratePicker"
+      }
+    },
+    "pk_cfg_root": {
+      "type": "Stack",
+      "padding": "4,2,8,6",
+      "spacing": 6,
+      "children": [
+        "pk_cfg_hint",
+        "pk_cfg_scroll",
+        "pk_cfg_empty",
+        "pk_cfg_foot"
+      ]
+    },
+    "pk_cfg_hint": {
+      "type": "Text",
+      "text": "选择板载配置方案立即切换",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1
+    },
+    "pk_cfg_list": {
+      "type": "List",
+      "items": "$computed.configOptions",
+      "itemTemplate": "pk_cfg_row"
+    },
+    "pk_cfg_empty": {
+      "type": "Text",
+      "text": "正在读取配置…",
+      "style": "caption",
+      "color": "muted",
+      "when": "${$computed.configOptions.length == 0}",
+      "horizontalAlignment": "center"
+    },
+    "pk_cfg_row": {
+      "type": "Card",
+      "tone": "${$item.tone}",
+      "padding": "6,10,6,10",
+      "spacing": 1,
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickOption",
+        "arg": "${$item.value}"
+      },
+      "children": [
+        "pk_cfg_label",
+        "pk_cfg_sub"
+      ]
+    },
+    "pk_cfg_label": {
+      "type": "Text",
+      "text": "${$item.label}",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "color": "default"
+    },
+    "pk_cfg_sub": {
+      "type": "Text",
+      "text": "${$item.sub}",
+      "style": "caption",
+      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
+      "maxLines": 1
+    },
+    "pk_cfg_foot": {
+      "type": "Button",
+      "text": "关闭",
+      "variant": "ghost",
+      "horizontalAlignment": "stretch",
+      "onClick": {
+        "type": "popover.close",
+        "popoverId": "configPicker"
+      }
+    },
+    "pk_dpi_scroll": {
+      "type": "Scroll",
+      "height": 240,
+      "children": [
+        "pk_dpi_list"
+      ]
+    },
+    "pk_rate_scroll": {
+      "type": "Scroll",
+      "height": 230,
+      "children": [
+        "pk_rate_list"
+      ]
+    },
+    "pk_cfg_scroll": {
+      "type": "Scroll",
+      "height": 110,
+      "children": [
+        "pk_cfg_list"
+      ]
     }
   },
   "minAppVersion": "1.6.3",
