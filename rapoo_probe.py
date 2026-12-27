@@ -14,6 +14,7 @@
 """
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -776,7 +777,8 @@ def read_status_frame(h):
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.10.3"
+APP_VERSION = "1.10.4"
+AUTOUPDATE_TEST_RELEASE = False
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")
 UPDATE_CACHE = os.path.join(UPDATE_DIR, "update_cache.json")
@@ -852,15 +854,23 @@ def run_auto_update(force=False):
                 # 生成独立 PowerShell 更新脚本（脱离本进程生命周期），
                 # 关闭 DeskBox -> 替换 exe 与所有已安装本卡片的模板文件 -> 重启 DeskBox
                 ps1_path = os.path.join(UPDATE_DIR, "apply_update.ps1")
+                pkg_zip = os.path.join(UPDATE_DIR, "update_pkg.zip")
+                # Expand-Archive 要求 .zip 扩展名，先复制为 .zip
+                shutil.copyfile(pkg_local, pkg_zip)
                 data_root = os.path.join(os.environ.get("LOCALAPPDATA") or "", "DeskBox", "data", "custom-widgets")
-                ps1_content = f'''$ErrorActionPreference = "SilentlyContinue"
+                log_path = os.path.join(UPDATE_DIR, "update_last.log")
+                extract_dir = os.path.join(UPDATE_DIR, 'pkg_extracted')
+                ps1_content = f'''$ErrorActionPreference = "Continue"
+"[start] $(Get-Date -Format o)" | Out-File -FilePath "{log_path}" -Encoding UTF8
 Start-Sleep -Seconds 2
-Get-Process -Name "rapoo-probe" | Stop-Process -Force
-Get-Process -Name "DeskBox" | Stop-Process -Force
-Start-Sleep -Seconds 2
+Get-Process -Name "rapoo-probe" -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name "DeskBox" -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 3
 try {{
   Copy-Item "{new_exe_tmp}" "{exe_path}" -Force
-  Expand-Archive -Path "{pkg_local}" -DestinationPath "{os.path.join(UPDATE_DIR, 'pkg_extracted')}" -Force
+  "[copied exe]" | Out-File -Append -FilePath "{log_path}" -Encoding UTF8
+  if (Test-Path "{extract_dir}") {{ Remove-Item "{extract_dir}" -Recurse -Force }}
+  Expand-Archive -Path "{pkg_zip}" -DestinationPath "{extract_dir}" -Force
   $cwRoot = "{data_root}"
   $extraExes = @()
   if (Test-Path $cwRoot) {{
@@ -868,33 +878,48 @@ try {{
       $mp = Join-Path $_.FullName "manifest.json"
       $sp = Join-Path $_.FullName "store.json"
       if (Test-Path $mp) {{
-        $mm = Get-Content $mp -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($mm.id -eq "custom.periph-mouse") {{
-          Copy-Item "{os.path.join(UPDATE_DIR, 'pkg_extracted', 'manifest.json')}" (Join-Path $_.FullName "manifest.json") -Force
-          Copy-Item "{os.path.join(UPDATE_DIR, 'pkg_extracted', 'logic.js')}" (Join-Path $_.FullName "logic.js") -Force
+        try {{ $mm = Get-Content $mp -Raw -Encoding UTF8 | ConvertFrom-Json }} catch {{ $mm = $null }}
+        if ($mm -and $mm.id -eq "custom.periph-mouse") {{
+          Copy-Item "{os.path.join(extract_dir, 'manifest.json')}" (Join-Path $_.FullName "manifest.json") -Force
+          Copy-Item "{os.path.join(extract_dir, 'logic.js')}" (Join-Path $_.FullName "logic.js") -Force
           if (Test-Path $sp) {{
-            $st = Get-Content $sp -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ($st.settings.probePath) {{ $extraExes += $st.settings.probePath }}
+            try {{ $st = Get-Content $sp -Raw -Encoding UTF8 | ConvertFrom-Json }} catch {{ $st = $null }}
+            if ($st -and $st.settings -and $st.settings.probePath) {{ $extraExes += $st.settings.probePath }}
           }}
+          "[updated widget dir] $($_.FullName)" | Out-File -Append -FilePath "{log_path}" -Encoding UTF8
         }}
       }}
     }}
   }}
   foreach ($ex in $extraExes) {{
     if ($ex -and (Test-Path $ex) -and $ex -ne "{exe_path}") {{
-      Copy-Item "{new_exe_tmp}" $ex -Force
+      try {{ Copy-Item "{new_exe_tmp}" $ex -Force }} catch {{}}
     }}
   }}
-}} catch {{}}
+  "[done]" | Out-File -Append -FilePath "{log_path}" -Encoding UTF8
+}} catch {{
+  $_.Exception.Message | Out-File -Append -FilePath "{log_path}" -Encoding UTF8
+}}
 Start-Process "C:\\Program Files\\DeskBox\\DeskBox.exe"
 Remove-Item "{ps1_path}" -Force -ErrorAction SilentlyContinue
 '''
                 with open(ps1_path, "w", encoding="utf-8-sig") as f:
                     f.write(ps1_content)
-                subprocess.Popen(
-                    ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1_path],
-                    creationflags=0x00000008 | 0x08000000, close_fds=True
-                )
+                # 使用 CREATE_BREAKAWAY_FROM_JOB (0x01000000) + DETACHED_PROCESS (0x8) + CREATE_NEW_PROCESS_GROUP (0x200)
+                # 脱离 DeskBox 的 Job Object，防止本进程退出时 PowerShell 更新脚本被一并终止
+                spawned = False
+                for flags in (0x00000008 | 0x00000200 | 0x01000000, 0x00000008 | 0x00000200):
+                    try:
+                        subprocess.Popen(
+                            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1_path],
+                            creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                        )
+                        spawned = True
+                        break
+                    except Exception:
+                        continue
+                if not spawned:
+                    raise RuntimeError("无法启动独立更新脚本")
                 exe_updated = True
         status["exeUpdated"] = exe_updated
         status["updated"] = True
