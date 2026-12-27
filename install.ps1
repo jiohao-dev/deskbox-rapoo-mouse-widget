@@ -1,11 +1,11 @@
-# 雷柏鼠标 DeskBox 原生卡片 - 一键部署脚本 (v1.10.9)
+# 雷柏鼠标 DeskBox 原生卡片 - 一键部署脚本 (v1.11.0)
 # 无需 Python；由 DeskBox 原生定时轮询 rapoo-probe.exe --poll 实时读取鼠标数据并预取选项列表。
 # 用法: powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 $ErrorActionPreference = "Stop"
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键安装 (v1.10.9 首次引导+版本号+手动更新) ===" -ForegroundColor Cyan
+Write-Host "=== 雷柏鼠标 DeskBox 卡片 - 一键安装 (v1.11.0 首次引导+版本号+手动更新) ===" -ForegroundColor Cyan
 
 $RunDir = Join-Path $env:LOCALAPPDATA "RapooDeskBoxWidget"
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null

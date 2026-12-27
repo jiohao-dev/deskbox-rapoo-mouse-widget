@@ -1,4 +1,4 @@
-// 雷柏鼠标 DeskBox 卡片（v1.10.9）
+// 雷柏鼠标 DeskBox 卡片（v1.11.0）
 // - 首次使用引导：检测「未选程序」与「未开命令权限」，卡片正面显示两步引导条。
 // - 支持一键选择程序文件（存于 state.customProbePath，免手动进设置填路径）与 source.refresh 刷新权限。
 // - 显示版本号小字与圆圈手动更新按钮。
@@ -173,7 +173,7 @@ export function retryAfterPerm(ctx) {
 export function onInit(ctx) {
   if (!Array.isArray(ctx.state.dpiOptions)) ctx.state.dpiOptions = [];
   if (!Array.isArray(ctx.state.configOptions)) ctx.state.configOptions = [];
-  ctx.state.m_versionText = "v1.10.9";
+  ctx.state.m_versionText = "v1.11.0";
   ctx.state.m_permDenied = "false";
   ctx.state._lastUpdateCheck = String(Date.now());
   updateSetupStage(ctx);
@@ -284,10 +284,10 @@ export function onAutoUpdateComplete(ctx, res) {
       ctx.state._updateText = "检查失败";
       ctx.state._updShownAt = String(Date.now());
     } else {
-      ctx.state._updateText = "已是最新 v" + String(d.current || "1.10.9");
+      ctx.state._updateText = "已是最新 v" + String(d.current || "1.11.0");
       ctx.state._updShownAt = String(Date.now());
     }
   } catch (e) {
-    ctx.state._updateText = String(ctx.state.m_versionText || "v1.10.9");
+    ctx.state._updateText = String(ctx.state.m_versionText || "v1.11.0");
   }
 }
