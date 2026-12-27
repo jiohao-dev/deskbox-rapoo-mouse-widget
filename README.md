@@ -11,7 +11,7 @@
 
 ## 🎬 演示视频
 
-点击观看 / 下载：[promo/deskbox-rapoo-promo.mp4](promo/deskbox-rapoo-promo.mp4)（1280×720 · 30 fps · 30 秒，含音效，演示 DPI / 性能 / 回报率 / 配置切换与详情更新）
+📺 [在 Bilibili 观看演示视频](https://www.bilibili.com/video/BV1vA2jzME7q/?vd_source=54f5be80a47352ce401cfa025d42b3ff)（1280×720 · 30 fps · 30 秒，含音效，演示 DPI / 性能 / 回报率 / 配置切换与详情更新）
 
 
 ## ✨ 功能特性
