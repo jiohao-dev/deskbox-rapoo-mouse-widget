@@ -1,10 +1,12 @@
-"""雷柏鼠标状态读取器（支持单次读取与后台常驻监听两种模式）。
+"""雷柏鼠标状态读取与参数控制工具（单次 / 常驻监听 / 参数切换）。
 
 用法：
-  rapoo-probe.exe           单次读取，输出一行 JSON 后立即退出（兼容旧版 command 数据源）
-  rapoo-probe.exe --watch   后台常驻模式：由 DeskBox 的 command.run(longRunning) 启动，
-                            监听接收器状态广播帧，数值变化时立即输出一行 JSON，
-                            并每 2 秒输出心跳。进程退出由 DeskBox 管理，无需手动启动。
+  rapoo-probe.exe                   单次读取，输出一行 JSON 后立即退出（兼容旧版 command 数据源）
+  rapoo-probe.exe --watch           后台常驻模式：由 DeskBox 的 command.run(longRunning) 启动，
+                                    监听接收器状态广播帧，数值变化时立即输出 JSON 行，并每 2 秒心跳
+  rapoo-probe.exe --cycle-dpi       切换到下一个已启用的 DPI 档位，输出新状态 JSON
+  rapoo-probe.exe --cycle-rate      切换到下一个回报率档位，输出新状态 JSON
+  rapoo-probe.exe --cycle-config    切换到下一个已有配置，输出新状态 JSON
 """
 import json
 import os
@@ -24,6 +26,7 @@ if os.path.isfile(os.path.join(BASE_DIR, "rapoo_models.json")):
     os.environ["PERIPHERALHUB_RAPOO_MODELS"] = os.path.join(BASE_DIR, "rapoo_models.json")
 
 VALID_RR = {8: 125, 4: 250, 2: 500, 1: 1000, 132: 2000, 130: 4000, 129: 8000}
+RR_ORDER = [8, 4, 2, 1, 132, 130, 129]
 BAT_CACHE = os.path.join(os.environ.get("TEMP") or EXE_DIR, "rapoo_probe_bat.json")
 
 
@@ -74,7 +77,6 @@ def decode_config_name(raw):
     if not raw:
         return ""
     b = bytes(raw)
-    # 去掉尾部填充（0x00 / 0xFF）
     end = len(b)
     for i, v in enumerate(b):
         if v in (0, 255):
@@ -105,11 +107,55 @@ def read_config_name(dev, cfg_idx):
     return f"CFG{cfg_idx + 1}"
 
 
-def read_metrics(dev):
-    cfg_b = dev.read_eeprom([12, 1, 0, 0], 1, retries=2, timeout=0.15)
-    cfg_idx = cfg_b[0] if cfg_b and 0 <= cfg_b[0] <= 7 else 0
-    c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 16, retries=1, timeout=0.18)
-    c2 = dev.read_eeprom(dev.slot_addr(cfg_idx, 656), 16, retries=1, timeout=0.18)
+def open_dev(info):
+    """打开读写用的 RapooDevice，并关闭状态通道句柄（交给专门的 status listener）。"""
+    from rapoo import RapooDevice
+    pid = (info or {}).get("pid")
+    dev = RapooDevice(pid=pid)
+    try:
+        if dev.h_state:
+            dev.h_state.close()
+    except Exception:
+        pass
+    dev.h_state = None
+    dev.conn_type = 0xFF if (info or {}).get("wired") else 0xA5
+    return dev
+
+
+def close_dev(dev):
+    if not dev:
+        return
+    for h in (getattr(dev, "h_cmd", None), getattr(dev, "h_feat", None), getattr(dev, "h_state", None)):
+        try:
+            if h:
+                h.close()
+        except Exception:
+            pass
+    try:
+        dev.h_cmd = dev.h_feat = dev.h_state = None
+    except Exception:
+        pass
+
+
+def read_current_cfg_idx(dev):
+    try:
+        cfg_b = dev.read_eeprom([12, 1, 0, 0], 1, retries=3, timeout=0.6)
+        if cfg_b and 0 <= cfg_b[0] <= 7:
+            return int(cfg_b[0])
+    except Exception:
+        pass
+    return 0
+
+
+def read_metrics(dev, cfg_idx=None):
+    """读取 DPI / 回报率 / 配置名称，返回 (dpi, rr_hz, name, cfg_idx) 或 None。"""
+    if cfg_idx is None:
+        cfg_idx = read_current_cfg_idx(dev)
+    try:
+        c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 16, retries=2, timeout=0.3)
+        c2 = dev.read_eeprom(dev.slot_addr(cfg_idx, 656), 16, retries=2, timeout=0.3)
+    except Exception:
+        return None
     if not c1 or len(c1) < 12 or not c2 or len(c2) < 10:
         return None
     rr_val = c1[0]
@@ -125,12 +171,34 @@ def read_metrics(dev):
     if rr_val not in VALID_RR or dpi < 50:
         return None
     name = read_config_name(dev, cfg_idx)
-    return dpi, VALID_RR[rr_val], name
+    return dpi, VALID_RR[rr_val], name, cfg_idx
+
+
+def read_metrics_transient(info, cfg_idx=None):
+    dev = None
+    try:
+        dev = open_dev(info)
+        return read_metrics(dev, cfg_idx)
+    except Exception:
+        return None
+    finally:
+        close_dev(dev)
+
+
+def read_name_transient(info, cfg_idx):
+    dev = None
+    try:
+        dev = open_dev(info)
+        return read_config_name(dev, cfg_idx)
+    except Exception:
+        return None
+    finally:
+        close_dev(dev)
 
 
 def load_bat_cache(pid):
     try:
-        if os.path.isfile(BAT_CACHE) and time.time() - os.path.getmtime(BAT_CACHE) < 120.0:
+        if os.path.isfile(BAT_CACHE) and time.time() - os.path.getmtime(BAT_CACHE) < 3600.0:
             c = json.load(open(BAT_CACHE, encoding="utf-8"))
             if c.get("pid") == pid:
                 return int(c["bat"]), bool(c.get("chg"))
@@ -164,7 +232,7 @@ def build_output(info, dpi=None, rr_hz=None, name=None, bat=None, charging=False
     wired = bool((info or {}).get("wired"))
     conn_text = "USB 有线" if wired else "无线 2.4G"
     conn_icon = "link" if wired else "wifi"
-    out = {
+    return {
         "m_online": "true",
         "m_model": model,
         "m_img": image_url(info),
@@ -183,50 +251,36 @@ def build_output(info, dpi=None, rr_hz=None, name=None, bat=None, charging=False
         "m_summary": f"{dpi} DPI · {rr_hz}Hz · {name}" if (dpi and rr_hz and name) else f"{model} · {conn_text}",
         "m_updated": time.strftime("%H:%M:%S"),
     }
-    return out
 
+
+def emit(out):
+    try:
+        sys.stdout.write(json.dumps(out, ensure_ascii=True) + "\n")
+        sys.stdout.flush()
+    except Exception:
+        pass
+
+
+# ---------------- 单次读取 ----------------
 
 def run_once():
     out = offline_output()
     try:
-        from rapoo import detect_rapoo_mouse, RapooDevice, read_battery_frame
+        from rapoo import detect_rapoo_mouse, read_battery_frame
         info = detect_rapoo_mouse()
         if info:
             driver = info.get("driver") or "VT_nrf54L"
             pid = info.get("pid")
-            bat, charging = None, False
+            cache_bat, cache_chg = load_bat_cache(pid)
+            bat, charging = cache_bat, cache_chg
             if driver != "VT_nrf54L":
-                cache_bat, cache_chg = load_bat_cache(pid)
                 res = read_battery_frame(pid, timeout=0.8)
                 if res and res.get("battery") is not None:
                     bat, charging = int(res["battery"]), bool(res.get("charging"))
                     save_bat_cache(pid, bat, charging)
-                elif cache_bat is not None:
-                    bat, charging = cache_bat, cache_chg
                 out = build_output(info, bat=bat, charging=charging)
             else:
-                dev = None
-                metrics = None
-                try:
-                    dev = RapooDevice(pid=pid)
-                    try:
-                        if dev.h_state:
-                            dev.h_state.close()
-                    except Exception:
-                        pass
-                    dev.h_state = None
-                    dev.conn_type = 0xFF if info.get("wired") else 0xA5
-                    metrics = read_metrics(dev)
-                except Exception:
-                    metrics = None
-                finally:
-                    if dev:
-                        try:
-                            dev._reopen()
-                        except Exception:
-                            pass
-                cache_bat, cache_chg = load_bat_cache(pid)
-                bat, charging = cache_bat, cache_chg
+                metrics = read_metrics_transient(info)
                 if cache_bat is None or time.time() - os.path.getmtime(BAT_CACHE) >= 5.0:
                     try:
                         res = read_battery_frame(pid, timeout=0.8)
@@ -236,7 +290,7 @@ def run_once():
                     except Exception:
                         pass
                 if metrics:
-                    dpi, rr_hz, name = metrics
+                    dpi, rr_hz, name, _cfg = metrics
                     out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
                 else:
                     out = build_output(info, bat=bat, charging=charging)
@@ -245,12 +299,85 @@ def run_once():
     emit(out)
 
 
-def emit(out):
+# ---------------- 点击修改参数 ----------------
+
+def run_action(action):
+    out = offline_output()
     try:
-        sys.stdout.write(json.dumps(out, ensure_ascii=True) + "\n")
-        sys.stdout.flush()
-    except Exception:
-        pass
+        from rapoo import detect_rapoo_mouse
+        info = detect_rapoo_mouse()
+        if not info:
+            emit(out)
+            return
+        pid = info.get("pid")
+        bat, charging = load_bat_cache(pid)
+        dev = open_dev(info)
+        try:
+            if action == "--cycle-dpi":
+                cfg = read_current_cfg_idx(dev)
+                c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 16, retries=3, timeout=0.6)
+                c2 = dev.read_eeprom(dev.slot_addr(cfg, 656), 16, retries=3, timeout=0.6)
+                gear = c2[8] if len(c2) > 8 and 0 <= c2[8] < 7 else 0
+                enable_idx = c2[6] if len(c2) > 6 and 0 <= c2[6] < 7 else 6
+                count = max(1, min(7, enable_idx + 1))
+                next_gear = (gear + 1) % count
+                dev.write_eeprom(dev.slot_addr(cfg, 664), [next_gear])
+                time.sleep(0.08)
+                metrics = read_metrics(dev, cfg)
+                cfg_final = cfg
+            elif action == "--cycle-rate":
+                cfg = read_current_cfg_idx(dev)
+                c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 16, retries=3, timeout=0.6)
+                rr_val = c1[0] if c1 else 1
+                if rr_val in RR_ORDER:
+                    next_rr = RR_ORDER[(RR_ORDER.index(rr_val) + 1) % len(RR_ORDER)]
+                else:
+                    next_rr = 1
+                dev.write_eeprom(dev.slot_addr(cfg, 640), [next_rr])
+                time.sleep(0.08)
+                metrics = read_metrics(dev, cfg)
+                cfg_final = cfg
+            elif action == "--cycle-config":
+                cur = read_current_cfg_idx(dev)
+                existing = []
+                for i in range(8):
+                    try:
+                        raw = dev.read_eeprom(dev.slot_addr(i, 1004), 16, retries=1, timeout=0.35)
+                        if raw and any(b not in (0, 255) for b in raw[:15]):
+                            existing.append(i)
+                    except Exception:
+                        pass
+                if cur not in existing:
+                    existing.append(cur)
+                    existing.sort()
+                if len(existing) <= 1:
+                    next_cfg = cur
+                else:
+                    next_cfg = existing[(existing.index(cur) + 1) % len(existing)]
+                if next_cfg != cur:
+                    dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+                    time.sleep(0.12)
+                    if read_current_cfg_idx(dev) != next_cfg:
+                        dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+                        time.sleep(0.12)
+                cfg_final = next_cfg
+                metrics = read_metrics(dev, cfg_final)
+            else:
+                metrics = read_metrics(dev)
+                cfg_final = metrics[3] if metrics else 0
+
+            if metrics:
+                dpi, rr_hz, name, _ = metrics
+                out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
+            else:
+                out = build_output(info, bat=bat, charging=charging)
+        finally:
+            close_dev(dev)
+    except Exception as e:
+        out = offline_output()
+        out["m_online"] = "true"
+        out["m_summary"] = f"修改失败: {str(e)[:36]}"
+    emit(out)
 
 
 # ---------------- 常驻监听模式（--watch） ----------------
@@ -300,10 +427,9 @@ def read_status_frame(h):
 
 
 def run_watch():
-    from rapoo import detect_rapoo_mouse, RapooDevice
+    from rapoo import detect_rapoo_mouse
     info = None
     info_checked = 0.0
-    dev = None
     listener = None
     listener_pid = None
     listener_cooldown = 0.0
@@ -317,16 +443,6 @@ def run_watch():
     metrics_time = 0.0
     last_key = None
     last_emit = 0.0
-    last_refresh_key = 0.0
-
-    def close_dev():
-        nonlocal dev
-        if dev:
-            try:
-                dev._reopen()
-            except Exception:
-                pass
-        dev = None
 
     def close_listener():
         nonlocal listener, listener_pid
@@ -339,14 +455,11 @@ def run_watch():
         listener_pid = None
 
     def resolve_name(cfg_idx, force=False):
-        nonlocal name_cache
         now = time.time()
         c = name_cache.get(cfg_idx)
         if c and not force and now - c[0] < 10.0:
             return c[1]
-        name = ""
-        if dev is not None:
-            name = read_config_name(dev, cfg_idx)
+        name = read_name_transient(info, cfg_idx)
         if not name:
             name = c[1] if c else f"CFG{cfg_idx + 1}"
         name_cache[cfg_idx] = (now, name)
@@ -355,7 +468,6 @@ def run_watch():
     while True:
         try:
             now = time.time()
-            # 每 2 秒重新探测一次设备（插拔/休眠/切换有线）
             if info is None or now - info_checked >= 2.0:
                 info_checked = now
                 try:
@@ -364,7 +476,6 @@ def run_watch():
                     new_info = None
                 if new_info is None:
                     if info is not None:
-                        close_dev()
                         close_listener()
                         metrics = None
                         bat, charging, bat_pid = None, False, None
@@ -377,7 +488,6 @@ def run_watch():
                     time.sleep(0.25)
                     continue
                 if info is None or new_info.get("pid") != info.get("pid"):
-                    close_dev()
                     close_listener()
                     metrics = None
                     metrics_time = 0.0
@@ -386,32 +496,12 @@ def run_watch():
                     bat_pid = new_info.get("pid") if bat is not None else None
                     last_frame_time = 0.0
                     last_poll_time = 0.0
-                    info = new_info
-                    # 立即重新读取一次设备信息（包括 model/imageUrl）
-                    try:
-                        info = detect_rapoo_mouse() or new_info
-                    except Exception:
-                        info = new_info
-                else:
-                    info = new_info
+                info = new_info
 
             driver = info.get("driver") or "VT_nrf54L"
             pid = info.get("pid")
 
             if driver == "VT_nrf54L":
-                if dev is None:
-                    try:
-                        dev = RapooDevice(pid=pid)
-                        try:
-                            if dev.h_state:
-                                dev.h_state.close()
-                        except Exception:
-                            pass
-                        dev.h_state = None
-                        dev.conn_type = 0xFF if info.get("wired") else 0xA5
-                    except Exception:
-                        dev = None
-
                 if listener is None and now >= listener_cooldown:
                     try:
                         listener = open_status_listener(pid)
@@ -451,29 +541,25 @@ def run_watch():
                             metrics = {"dpi": dpi, "rate": VALID_RR[rpt], "name": name, "cfg": cfg}
                             metrics_time = now
 
-                # 没收到有效广播帧时，回退到 EEPROM 轮询
+                # 没收到有效广播帧时，回退到 EEPROM 轮询（每次读完关闭句柄，避免占用写入通道）
                 last_source = max(last_frame_time, last_poll_time)
                 need_poll = metrics is None or (now - last_source >= 4.0)
-                if need_poll and now - last_poll_time >= 1.5 and dev is not None:
+                if need_poll and now - last_poll_time >= 1.5:
                     last_poll_time = now
                     try:
-                        m = read_metrics(dev)
+                        m = read_metrics_transient(info)
                         if m:
-                            dpi, rr_hz, name = m
-                            cfg_b = None
+                            dpi, rr_hz, name, cfg = m
                             prev_cfg = metrics.get("cfg") if metrics else None
-                            cfg_idx = None
-                            # read_metrics 内部已读取当前配置名，这里只需要推断 cfg 索引用于缓存
-                            # 从名称/槽位重新推算太麻烦；仅在切换配置时通过名称变化刷新
-                            metrics = {"dpi": dpi, "rate": rr_hz, "name": name, "cfg": prev_cfg}
+                            if prev_cfg != cfg:
+                                name_cache[cfg] = (now, name)
+                            metrics = {"dpi": dpi, "rate": rr_hz, "name": name, "cfg": cfg}
                             metrics_time = now
                     except Exception:
                         pass
             else:
-                # 其它协议：仅监听状态帧里的电量
-                close_dev()
+                close_listener()
                 if listener is None or listener_pid != pid:
-                    close_listener()
                     if now >= listener_cooldown:
                         try:
                             listener = open_status_listener(pid)
@@ -510,7 +596,6 @@ def run_watch():
                 emit(out)
                 last_key, last_emit = key, now
 
-            # 帧监听超过 6 秒无数据则关闭重建（避免占用状态通道）
             if driver == "VT_nrf54L" and listener is not None:
                 if last_frame_time and now - last_frame_time > 6.0:
                     close_listener()
@@ -520,10 +605,8 @@ def run_watch():
         except KeyboardInterrupt:
             break
         except Exception:
-            # 任何异常都保持进程存活，稍后重试
             try:
                 close_listener()
-                close_dev()
             except Exception:
                 pass
             info = None
@@ -531,8 +614,15 @@ def run_watch():
 
 
 def main():
-    if "--watch" in sys.argv:
+    args = sys.argv[1:]
+    if "--watch" in args:
         run_watch()
+    elif "--cycle-dpi" in args:
+        run_action("--cycle-dpi")
+    elif "--cycle-rate" in args:
+        run_action("--cycle-rate")
+    elif "--cycle-config" in args:
+        run_action("--cycle-config")
     else:
         run_once()
 

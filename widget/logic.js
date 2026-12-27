@@ -1,5 +1,6 @@
-// 雷柏鼠标 DeskBox 卡片：由 DeskBox 以常驻后台模式运行 rapoo-probe.exe --watch，
-// 实时接收鼠标状态 JSON 行并写入卡片状态，无需任何独立守护进程或开机自启。
+// 雷柏鼠标 DeskBox 卡片：
+// 1. 由 DeskBox 以常驻后台模式运行 rapoo-probe.exe --watch，实时接收鼠标状态 JSON 行。
+// 2. 点击 DPI / 回报率 / 配置磁贴时，调用 rapoo-probe.exe 对应参数切换命令并立即刷新卡片。
 
 const FIELDS = [
   "m_online", "m_model", "m_img", "m_conn", "m_connText", "m_connIcon",
@@ -35,14 +36,14 @@ function startWatch(ctx, exe) {
 }
 
 function applyPayload(ctx, text) {
-  if (!text) return;
+  if (!text) return false;
   let d;
   try {
     d = JSON.parse(text);
   } catch (e) {
-    return;
+    return false;
   }
-  if (!d || typeof d !== "object") return;
+  if (!d || typeof d !== "object") return false;
   for (const k of FIELDS) {
     if (d[k] !== undefined && d[k] !== null) {
       ctx.state[k] = String(d[k]);
@@ -50,6 +51,41 @@ function applyPayload(ctx, text) {
   }
   ctx.state._probeBeat = String(Date.now());
   ctx.state._probeStatus = "ok";
+  return true;
+}
+
+function runAction(ctx, arg, label) {
+  const exe = getProbePath(ctx);
+  if (!exe) {
+    ctx.state.m_summary = "请先在设置中选择 rapoo-probe.exe 路径";
+    return;
+  }
+  if (String(ctx.state._actionBusy || "") === "true") return;
+  ctx.state._actionBusy = "true";
+  ctx.state._actionType = arg;
+  ctx.state._actionLabel = label;
+  ctx.dispatch({
+    type: "command.run",
+    id: "mouseAction",
+    jobKey: "rapooAction",
+    executable: exe,
+    arguments: [arg],
+    longRunning: false,
+    timeoutMs: 8000,
+    onComplete: "onRapooActionComplete"
+  });
+}
+
+export function cycleDpi(ctx) {
+  runAction(ctx, "--cycle-dpi", "DPI");
+}
+
+export function cycleRate(ctx) {
+  runAction(ctx, "--cycle-rate", "回报率");
+}
+
+export function cycleConfig(ctx) {
+  runAction(ctx, "--cycle-config", "配置");
 }
 
 export function onInit(ctx) {
@@ -73,6 +109,21 @@ export function onRapooComplete(ctx, res) {
   ctx.state._probeStatus = "stopped";
   if (!res || !res.cancelled) {
     ctx.state.m_summary = "读取器已退出，正在自动重连…";
+  }
+}
+
+export function onRapooActionComplete(ctx, res) {
+  ctx.state._actionBusy = "false";
+  if (!res) return;
+  if (!res.cancelled && res.ok === false) {
+    ctx.state.m_summary = "修改失败：" + String(res.error || "命令执行失败").slice(0, 40);
+    return;
+  }
+  if (res.cancelled) return;
+  const raw = res.text || res.stdout || (res.data && res.data.stdout) || "";
+  const lines = String(raw).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (applyPayload(ctx, lines[i])) break;
   }
 }
 

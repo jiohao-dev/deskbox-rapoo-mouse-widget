@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；由 DeskBox 常驻运行 rapoo-probe.exe --watch 实时监听状态变化（无独立守护进程/自启）。",
+  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；DeskBox 后台常驻 rapoo-probe.exe --watch 实时刷新，点击 DPI / 回报率 / 配置磁贴即可直接修改鼠标参数。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -36,7 +36,10 @@
     "_probeBeat": "0",
     "_probeLastStart": "0",
     "_probePath": "",
-    "_probeStatus": "idle"
+    "_probeStatus": "idle",
+    "_actionBusy": "false",
+    "_actionType": "",
+    "_actionLabel": ""
   },
   "capsule": {
     "glyph": "🖱️",
@@ -216,13 +219,14 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "launcher.open",
-        "url": "${$settings.officialDriverUrl}"
+        "type": "script.run",
+        "fn": "cycleDpi"
       },
       "children": [
         "m_p1_t",
         "m_p1_s"
-      ]
+      ],
+      "tooltip": "点击切换下一个 DPI 档位"
     },
     "m_p1_t": {
       "type": "Text",
@@ -247,13 +251,14 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "launcher.open",
-        "url": "${$settings.officialDriverUrl}"
+        "type": "script.run",
+        "fn": "cycleRate"
       },
       "children": [
         "m_p2_t",
         "m_p2_s"
-      ]
+      ],
+      "tooltip": "点击切换下一个回报率档位"
     },
     "m_p2_t": {
       "type": "Text",
@@ -278,13 +283,14 @@
       "padding": "4,5,4,5",
       "spacing": 1,
       "onClick": {
-        "type": "launcher.open",
-        "url": "${$settings.officialDriverUrl}"
+        "type": "script.run",
+        "fn": "cycleConfig"
       },
       "children": [
         "m_p3_t",
         "m_p3_s"
-      ]
+      ],
+      "tooltip": "点击切换下一个配置"
     },
     "m_p3_t": {
       "type": "Text",
@@ -409,7 +415,7 @@
       "type": "file",
       "label": "数据读取器 rapoo-probe.exe 路径",
       "default": "",
-      "description": "选择 rapoo-probe.exe 的文件路径（卡片每 4 秒调用一次读取型号、电量、DPI，调用完自动退出，不留后台进程；导入后请在这里选择一次）",
+      "description": "选择 rapoo-probe.exe 的文件路径（由 DeskBox 后台常驻运行 --watch 实时读取并切换鼠标参数）",
       "filters": [
         {
           "name": "Executable",
