@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.9.0",
+  "version": "1.9.2",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：产品图直链雷柏官网；DeskBox 后台常驻实时刷新，点击 DPI / 回报率 / 配置磁贴弹出列表直接选择参数。",
+  "description": "雷柏鼠标实时状态卡片：后台常驻预取列表秒开弹窗，点击磁贴选择后立即生效。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -41,7 +41,16 @@
     "_actionType": "",
     "_actionLabel": "",
     "_pickerKind": "dpi",
-    "_pickerLoading": "false"
+    "_optimisticAt": "0",
+    "dpiOptions": [],
+    "rateOptions": [],
+    "configOptions": [],
+    "_loadingOptions": "false",
+    "_optionsCachedAt": "0",
+    "_lastPoll": "",
+    "m_optJson": "",
+    "_optHandled": "",
+    "_lastHlSig": ""
   },
   "capsule": {
     "glyph": "🖱️",
@@ -84,7 +93,7 @@
     "configPicker": {
       "title": "选择配置",
       "width": 240,
-      "height": 210,
+      "height": 190,
       "placement": "top",
       "root": "pk_cfg_root"
     }
@@ -427,9 +436,9 @@
       "children": [
         "pk_dpi_hint",
         "pk_dpi_scroll",
-        "pk_dpi_empty",
-        "pk_dpi_foot"
-      ]
+        "pk_dpi_empty"
+      ],
+      "height": 296
     },
     "pk_dpi_hint": {
       "type": "Text",
@@ -440,7 +449,7 @@
     },
     "pk_dpi_list": {
       "type": "List",
-      "items": "$computed.dpiOptions",
+      "items": "${state.dpiOptions}",
       "itemTemplate": "pk_dpi_row"
     },
     "pk_dpi_empty": {
@@ -448,7 +457,7 @@
       "text": "正在读取档位…",
       "style": "caption",
       "color": "muted",
-      "when": "${$computed.dpiOptions.length == 0}",
+      "when": "${state.dpiOptions.length == 0}",
       "horizontalAlignment": "center"
     },
     "pk_dpi_row": {
@@ -498,9 +507,9 @@
       "children": [
         "pk_rate_hint",
         "pk_rate_scroll",
-        "pk_rate_empty",
-        "pk_rate_foot"
-      ]
+        "pk_rate_empty"
+      ],
+      "height": 286
     },
     "pk_rate_hint": {
       "type": "Text",
@@ -511,7 +520,7 @@
     },
     "pk_rate_list": {
       "type": "List",
-      "items": "$computed.rateOptions",
+      "items": "${state.rateOptions}",
       "itemTemplate": "pk_rate_row"
     },
     "pk_rate_empty": {
@@ -519,7 +528,7 @@
       "text": "正在读取回报率…",
       "style": "caption",
       "color": "muted",
-      "when": "${$computed.rateOptions.length == 0}",
+      "when": "${state.rateOptions.length == 0}",
       "horizontalAlignment": "center"
     },
     "pk_rate_row": {
@@ -569,9 +578,9 @@
       "children": [
         "pk_cfg_hint",
         "pk_cfg_scroll",
-        "pk_cfg_empty",
-        "pk_cfg_foot"
-      ]
+        "pk_cfg_empty"
+      ],
+      "height": 146
     },
     "pk_cfg_hint": {
       "type": "Text",
@@ -582,7 +591,7 @@
     },
     "pk_cfg_list": {
       "type": "List",
-      "items": "$computed.configOptions",
+      "items": "${state.configOptions}",
       "itemTemplate": "pk_cfg_row"
     },
     "pk_cfg_empty": {
@@ -590,7 +599,7 @@
       "text": "正在读取配置…",
       "style": "caption",
       "color": "muted",
-      "when": "${$computed.configOptions.length == 0}",
+      "when": "${state.configOptions.length == 0}",
       "horizontalAlignment": "center"
     },
     "pk_cfg_row": {
@@ -635,21 +644,21 @@
     },
     "pk_dpi_scroll": {
       "type": "Scroll",
-      "height": 240,
+      "height": 265,
       "children": [
         "pk_dpi_list"
       ]
     },
     "pk_rate_scroll": {
       "type": "Scroll",
-      "height": 230,
+      "height": 255,
       "children": [
         "pk_rate_list"
       ]
     },
     "pk_cfg_scroll": {
       "type": "Scroll",
-      "height": 110,
+      "height": 115,
       "children": [
         "pk_cfg_list"
       ]
@@ -686,5 +695,38 @@
   "script": {
     "entry": "logic.js",
     "tickIntervalMs": 2000
-  }
+  },
+  "sources": [
+    {
+      "id": "rapooPoll",
+      "type": "command",
+      "executable": "${$settings.probePath}",
+      "arguments": [
+        "--poll"
+      ],
+      "intervalMs": 2000,
+      "stateMap": {
+        "m_online": "m_online",
+        "m_model": "m_model",
+        "m_img": "m_img",
+        "m_conn": "m_conn",
+        "m_connText": "m_connText",
+        "m_connIcon": "m_connIcon",
+        "m_connTone": "m_connTone",
+        "m_connColor": "m_connColor",
+        "m_battery": "m_battery",
+        "m_batColor": "m_batColor",
+        "m_charging": "m_charging",
+        "m_dpi": "m_dpi",
+        "m_dpiColor": "m_dpiColor",
+        "m_rate": "m_rate",
+        "m_rateColor": "m_rateColor",
+        "m_config": "m_config",
+        "m_mode": "m_mode",
+        "m_summary": "m_summary",
+        "m_updated": "m_updated",
+        "m_optJson": "m_optJson"
+      }
+    }
+  ]
 }
