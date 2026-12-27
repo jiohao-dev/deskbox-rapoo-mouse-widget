@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.10.8",
+  "version": "1.10.9",
   "author": "zjh20031027",
   "description": "雷柏鼠标实时状态卡片：一键秒切 DPI、回报率、性能模式与配置，自动检查 GitHub 最新版本。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
     "width": 300,
-    "height": 200
+    "height": 210
   },
   "state": {
     "m_online": "false",
@@ -57,7 +57,12 @@
     "_optLastTry": "0",
     "_fetchingOpts": "false",
     "m_optPayload": "",
-    "_optPayloadApplied": ""
+    "_optPayloadApplied": "",
+    "customProbePath": "",
+    "setupStage": "init",
+    "m_versionText": "v1.10.9",
+    "_verPos": "",
+    "m_permDenied": "false"
   },
   "capsule": {
     "glyph": "🖱️",
@@ -110,24 +115,33 @@
       "height": 186,
       "placement": "top",
       "root": "pk_perf_root"
+    },
+    "permHelp": {
+      "title": "如何开启运行权限",
+      "width": 300,
+      "height": 270,
+      "placement": "bottom",
+      "root": "ph_root"
     }
   },
   "root": "m_main",
   "elements": {
     "m_main": {
       "type": "Stack",
-      "padding": "6,10,8,10",
-      "spacing": 6,
+      "padding": "5,8,4,8",
+      "spacing": 4,
       "children": [
+        "m_guide_bar",
         "m_banner",
-        "m_pills"
+        "m_pills",
+        "m_footer_bar"
       ]
     },
     "m_banner": {
       "type": "Card",
       "tone": "subtle",
-      "padding": "4,8,4,8",
-      "spacing": 2,
+      "padding": "3,8,3,8",
+      "spacing": 1,
       "tooltip": "点击打开雷柏官方网页驱动",
       "onClick": {
         "type": "launcher.open",
@@ -135,7 +149,8 @@
       },
       "children": [
         "m_hero"
-      ]
+      ],
+      "when": "${state.setupStage != 'need_file' && state.setupStage != 'need_perm'}"
     },
     "m_hero": {
       "type": "Grid",
@@ -170,14 +185,16 @@
       "text": "雷柏 RAPOO · 详情",
       "style": "caption",
       "color": "muted",
-      "maxLines": 1
+      "maxLines": 1,
+      "fontSize": 10
     },
     "m_model": {
       "type": "Text",
       "text": "${state.m_model}",
       "style": "title",
       "fontWeight": "bold",
-      "maxLines": 1
+      "maxLines": 1,
+      "fontSize": 14
     },
     "m_conn_row": {
       "type": "Grid",
@@ -221,7 +238,7 @@
     "m_img_stack": {
       "type": "ZStack",
       "width": 72,
-      "height": 70,
+      "height": 66,
       "children": [
         "m_img_placeholder",
         "m_img_dynamic"
@@ -262,7 +279,8 @@
         "m_p2",
         "m_p4",
         "m_p3"
-      ]
+      ],
+      "when": "${state.setupStage != 'need_file' && state.setupStage != 'need_perm'}"
     },
     "m_p1": {
       "type": "Card",
@@ -357,7 +375,7 @@
       "maxLines": 1,
       "horizontalAlignment": "center",
       "fontFamily": "mono",
-      "fontSize": 13,
+      "fontSize": 11,
       "lineHeight": 1.2
     },
     "m_p3_s": {
@@ -439,7 +457,7 @@
       "type": "Image",
       "src": "${state.m_img}",
       "width": 72,
-      "height": 70,
+      "height": 66,
       "stretch": "uniform",
       "tooltip": "点击打开雷柏官方网页驱动",
       "when": "${state.m_img != ''}"
@@ -501,7 +519,7 @@
       "type": "KeyValueRow",
       "icon": "sparkles",
       "label": "卡片版本",
-      "value": "v1.10.8",
+      "value": "v1.10.9",
       "padding": "2,0"
     },
     "m_update_btn": {
@@ -1645,6 +1663,173 @@
         "pk_cfg_r2",
         "pk_cfg_r3"
       ]
+    },
+    "m_guide_bar": {
+      "type": "Card",
+      "tone": "warning",
+      "padding": "5,8,5,8",
+      "spacing": 3,
+      "when": "${state.setupStage == 'need_file' || state.setupStage == 'need_perm'}",
+      "children": [
+        "m_guide_txt",
+        "m_guide_btns"
+      ]
+    },
+    "m_guide_txt": {
+      "type": "Text",
+      "text": "${state.setupStage == 'need_file' ? '首次设置：请先选择程序文件' : '还需开启「运行命令和脚本」权限'}",
+      "style": "caption",
+      "fontWeight": "bold",
+      "color": "default",
+      "maxLines": 1
+    },
+    "m_guide_btns": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 6,
+      "children": [
+        "m_guide_file_btn",
+        "m_guide_perm_btn"
+      ]
+    },
+    "m_guide_file_btn": {
+      "type": "Button",
+      "text": "① 选择程序",
+      "variant": "accent",
+      "fontSize": 11,
+      "onClick": {
+        "type": "file.pick",
+        "mode": "file",
+        "accept": ".exe",
+        "then": [
+          {
+            "type": "state.set",
+            "key": "customProbePath",
+            "value": "${$drop.path}"
+          },
+          {
+            "type": "state.set",
+            "key": "m_permDenied",
+            "value": "false"
+          },
+          {
+            "type": "source.refresh",
+            "targetId": "rapooPoll"
+          }
+        ]
+      }
+    },
+    "m_guide_perm_btn": {
+      "type": "Button",
+      "text": "② 权限指引/重试",
+      "variant": "subtle",
+      "fontSize": 11,
+      "onClick": {
+        "type": "popover.open",
+        "popoverId": "permHelp"
+      }
+    },
+    "m_footer_bar": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 2,
+      "padding": "0,4,0,0",
+      "children": [
+        "m_ver_small",
+        "m_refresh_btn_wrap"
+      ]
+    },
+    "m_ver_small": {
+      "type": "Text",
+      "text": "${state._updateText != '' ? state._updateText : state.m_versionText}",
+      "style": "caption",
+      "fontSize": 10,
+      "color": "muted",
+      "maxLines": 1,
+      "verticalAlignment": "center",
+      "height": 16
+    },
+    "m_refresh_btn_wrap": {
+      "type": "IconButton",
+      "icon": "refresh",
+      "size": 20,
+      "variant": "subtle",
+      "tooltip": "手动检测 GitHub 更新",
+      "onClick": {
+        "type": "script.run",
+        "fn": "checkUpdateNow"
+      }
+    },
+    "ph_root": {
+      "type": "Stack",
+      "padding": "8,10,10,10",
+      "spacing": 8,
+      "children": [
+        "ph_step1",
+        "ph_step2",
+        "ph_step3",
+        "ph_retry_btn",
+        "ph_file_btn"
+      ]
+    },
+    "ph_step1": {
+      "type": "Text",
+      "text": "1. 在桌面卡片上点击鼠标右键 → 选择「设置」",
+      "style": "body",
+      "maxLines": 2
+    },
+    "ph_step2": {
+      "type": "Text",
+      "text": "2. 在设置页找到「权限与安全」→「运行命令和脚本」，打开右侧开关（此操作需手动确认，安全限制无法代开）。",
+      "style": "body",
+      "maxLines": 4
+    },
+    "ph_step3": {
+      "type": "Text",
+      "text": "3. 如果还没选过读取器文件，点击卡片引导条里的「① 选择程序」选中 rapoo-probe.exe 即可。",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 3
+    },
+    "ph_retry_btn": {
+      "type": "Button",
+      "text": "我已开启权限，立即重试",
+      "variant": "accent",
+      "horizontalAlignment": "stretch",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "permHelp"
+        },
+        {
+          "type": "source.refresh",
+          "targetId": "rapooPoll"
+        },
+        {
+          "type": "script.run",
+          "fn": "retryAfterPerm"
+        }
+      ]
+    },
+    "ph_file_btn": {
+      "type": "Button",
+      "text": "选择 rapoo-probe.exe 文件…",
+      "variant": "subtle",
+      "horizontalAlignment": "stretch",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "permHelp"
+        },
+        {
+          "type": "file.pick",
+          "mode": "file",
+          "accept": ".exe",
+          "onComplete": "onProbeFilePicked"
+        }
+      ]
     }
   },
   "minAppVersion": "1.6.3",
@@ -1664,7 +1849,7 @@
       "type": "file",
       "label": "数据读取器 rapoo-probe.exe 路径",
       "default": "",
-      "description": "选择 rapoo-probe.exe 的文件路径（由 DeskBox 后台常驻运行 --watch 实时读取并切换鼠标参数）",
+      "description": "选择 rapoo-probe.exe 文件路径（也可直接点击首次引导条里的「① 选择程序」快速选择）",
       "filters": [
         {
           "name": "Executable",
@@ -1690,7 +1875,7 @@
     {
       "id": "rapooPoll",
       "type": "command",
-      "executable": "${$settings.probePath}",
+      "executable": "${state.customProbePath != '' ? state.customProbePath : $settings.probePath}",
       "arguments": [
         "--poll"
       ],

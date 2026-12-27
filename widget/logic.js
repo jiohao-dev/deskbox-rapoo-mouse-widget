@@ -1,7 +1,7 @@
-// 雷柏鼠标 DeskBox 卡片（v1.10.5）
-// - 状态与选项列表均由 DeskBox 原生 command source（--poll）通过 stateMap 自动写入 state，零命令回调死锁。
-// - 仅当选项字符串变化时才生成一次列表数组，平时轮询只刷新数值，丝滑无重绘卡顿。
-// - 每天自动检查 GitHub 最新 Release 并自动升级。
+// 雷柏鼠标 DeskBox 卡片（v1.10.9）
+// - 首次使用引导：检测「未选程序」与「未开命令权限」，卡片正面显示两步引导条。
+// - 支持一键选择程序文件（存于 state.customProbePath，免手动进设置填路径）与 source.refresh 刷新权限。
+// - 显示版本号小字与圆圈手动更新按钮。
 
 const RR_HZ_BY_VAL = { "8": 125, "4": 250, "2": 500, "1": 1000, "132": 2000, "130": 4000, "129": 8000 };
 
@@ -20,11 +20,29 @@ const RR_ALLOWED_BY_HZ = {
 };
 
 function getProbePath(ctx) {
-  if (!ctx.settings) return "";
+  if (!ctx || !ctx.settings) return "";
+  const custom = String(ctx.state.customProbePath || "").trim();
+  if (custom) return custom;
   return String(ctx.settings.probePath || "").trim();
 }
 
-// 解析精简选项串 {"c":0,"d":[[档位序号,DPI],...],"k":[[配置序号,"名称"],...]} -> 卡片网格所需结构
+function updateSetupStage(ctx) {
+  const exe = getProbePath(ctx);
+  const permDenied = String(ctx.state.sourceStatus || "") === "permission_denied"
+    || String(ctx.state["sourceStatus.rapooPoll"] || "") === "permission_denied"
+    || String(ctx.state.m_permDenied || "") === "true";
+  if (!exe) {
+    ctx.state.setupStage = "need_file";
+  } else if (permDenied) {
+    ctx.state.setupStage = "need_perm";
+  } else if (String(ctx.state.m_online || "") === "true") {
+    ctx.state.setupStage = "ready";
+  } else {
+    // 程序已选但还未收到数据：若启动超过 6 秒仍无数据且无权限拒绝，通常也是权限或权限确认未开启
+    ctx.state.setupStage = ctx.state.setupStage === "ready" ? "ready" : "init";
+  }
+}
+
 function applyCompactOptions(ctx) {
   const raw = String(ctx.state.m_optPayload || "");
   if (!raw) return;
@@ -41,9 +59,7 @@ function applyCompactOptions(ctx) {
       });
     }
     ctx.state._optPayloadApplied = raw;
-  } catch (e) {
-    ctx.state._optParseErr = String(e).slice(0, 40);
-  }
+  } catch (e) {}
 }
 
 function applyOptimistic(ctx, kind, value) {
@@ -80,7 +96,6 @@ function applyOptimistic(ctx, kind, value) {
 function runSetCommand(ctx, kind, setArg, value) {
   value = String(value !== undefined && value !== null ? value : "").trim();
   if (!value || value === "undefined" || value === "null") return;
-  // 用时间戳做短防抖（1.5秒）而非布尔锁，避免某次回调丢失导致永久无法点击
   const now = Date.now();
   if (now - Number(ctx.state._lastSetAt || 0) < 1500) return;
 
@@ -90,7 +105,8 @@ function runSetCommand(ctx, kind, setArg, value) {
   }
   const exe = getProbePath(ctx);
   if (!exe) {
-    ctx.state.m_summary = "请先在设置中选择 rapoo-probe.exe 路径";
+    ctx.state.m_summary = "请先选择 rapoo-probe.exe";
+    ctx.state.setupStage = "need_file";
     return;
   }
 
@@ -120,22 +136,65 @@ export function pickSensorGrid(ctx) {
   setSensorValue(ctx);
 }
 
+// 用户通过「① 选择程序」按钮选择 rapoo-probe.exe 后的回调
+export function onProbeFilePicked(ctx, res) {
+  if (!res || res.cancelled || res.ok === false) return;
+  // 兼容多种返回路径字段：res.path / res.filePath / res.data.path / ctx.event.path / files[0].path
+  const d = res.data || {};
+  const ev = ctx.event || {};
+  let p = res.path || res.filePath || d.path || d.filePath || ev.path || ev.filePath || "";
+  if (!p && Array.isArray(res.files) && res.files.length) p = res.files[0].path || "";
+  if (!p && Array.isArray(d.files) && d.files.length) p = d.files[0].path || "";
+  if (!p && Array.isArray(ev.files) && ev.files.length) p = ev.files[0].path || "";
+  // res.text 里也可能直接是路径文本
+  if (!p && res.text && /\.exe$/i.test(String(res.text).trim())) p = String(res.text).trim();
+
+  if (p) {
+    ctx.state.customProbePath = String(p);
+    ctx.state.m_permDenied = "false";
+    ctx.state._lastUpdateCheck = String(Date.now()); // 避免刚设置完立即触发自动更新打断使用
+    ctx.dispatch([
+      { type: "source.refresh", targetId: "rapooPoll" }
+    ]);
+    ctx.state.m_summary = "已选择程序，正在读取…";
+  } else {
+    ctx.state.m_summary = "选择已取消，可重试或右键→设置选择文件";
+  }
+}
+
+export function retryAfterPerm(ctx) {
+  ctx.state.m_permDenied = "false";
+  ctx.state.sourceStatus = "idle";
+  ctx.state["sourceStatus.rapooPoll"] = "idle";
+  updateSetupStage(ctx);
+  ctx.dispatch({ type: "source.refresh", targetId: "rapooPoll" });
+}
+
 export function onInit(ctx) {
   if (!Array.isArray(ctx.state.dpiOptions)) ctx.state.dpiOptions = [];
   if (!Array.isArray(ctx.state.configOptions)) ctx.state.configOptions = [];
-  ctx.state._lastUpdateCheck = ctx.state._lastUpdateCheck || "0";
-  ctx.state._updateText = ctx.state._updateText || "";
+  ctx.state.m_versionText = "v1.10.9";
+  ctx.state.m_permDenied = "false";
+  ctx.state._lastUpdateCheck = String(Date.now());
+  updateSetupStage(ctx);
   applyCompactOptions(ctx);
 }
 
 export function onSourceData(ctx, sourceId, rawText) {
   if (sourceId !== "rapooPoll") return;
+  ctx.state.m_permDenied = "false";
+  ctx.state.setupStage = "ready";
   applyCompactOptions(ctx);
 }
 
 export function onRapooActionComplete(ctx, res) {
   ctx.state._actionBusy = "false";
   if (!res || res.cancelled) return;
+  if (res.status === "permission_denied" || res.ok === false) {
+    ctx.state.m_permDenied = "true";
+    updateSetupStage(ctx);
+    if (res.status === "permission_denied") return;
+  }
   const raw = res.text || res.stdout || (res.data && res.data.stdout) || "";
   const lines = String(raw).split(/\r?\n/);
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -150,22 +209,31 @@ export function onRapooActionComplete(ctx, res) {
       for (const k of fields) {
         if (d[k] !== undefined && d[k] !== null) ctx.state[k] = String(d[k]);
       }
-      if (d.m_summary && (d.m_summary.indexOf("操作失败") >= 0 || d.m_summary.indexOf("不支持") >= 0)) {
-        ctx.state.m_summary = d.m_summary.replace("操作失败: ", "修改失败：");
-      }
-      // 如果切换了配置槽位，让下次轮询附带的新配置列表自动刷新（清掉已应用标记前判断内容不同）
       break;
     } catch (e) {}
   }
 }
 
 export function onTick(ctx, nowMs) {
+  // 如果 sourceStatus 被 DeskBox 更新为 permission_denied，同步到 state 触发引导条
+  const srcSt = String(ctx.state.sourceStatus || "");
+  if (srcSt === "permission_denied" && ctx.state.m_permDenied !== "true") {
+    ctx.state.m_permDenied = "true";
+  }
+  if (String(ctx.state.m_online || "") === "true" && srcSt !== "permission_denied" && ctx.state.m_permDenied === "true") {
+    ctx.state.m_permDenied = "false";
+  }
+  updateSetupStage(ctx);
   applyCompactOptions(ctx);
+  const ut = String(ctx.state._updateText || "");
+  if ((ut.indexOf("已是最新") === 0 || ut.indexOf("检查失败") === 0) && nowMs - Number(ctx.state._updShownAt || 0) > 8000) {
+    ctx.state._updateText = "";
+  }
 
   const exe = getProbePath(ctx);
   const lastChk = Number(ctx.state._lastUpdateCheck || 0);
   const autoEnabled = !ctx.settings || (ctx.settings.autoUpdate !== false && ctx.settings.autoUpdate !== "false");
-  if (exe && autoEnabled && nowMs - lastChk > 86400000 && nowMs - Number(ctx.state._lastChkAttempt || 0) > 120000) {
+  if (exe && autoEnabled && String(ctx.state.m_online || "") === "true" && nowMs - lastChk > 86400000 && nowMs - Number(ctx.state._lastChkAttempt || 0) > 120000) {
     ctx.state._lastUpdateCheck = String(nowMs);
     ctx.state._lastChkAttempt = String(nowMs);
     ctx.dispatch({
@@ -181,9 +249,15 @@ export function onTick(ctx, nowMs) {
 }
 
 export function checkUpdateNow(ctx) {
+  if (!ctx || !ctx.state) return;
   const exe = getProbePath(ctx);
-  if (!exe) return;
-  ctx.state._updateText = "正在检查最新版本…";
+  if (!exe) {
+    ctx.state._updateText = "请先选择程序文件";
+    ctx.state.setupStage = "need_file";
+    return;
+  }
+  ctx.state._updateText = "正在检查更新…";
+  ctx.state._updShownAt = "0";
   ctx.dispatch({
     type: "command.run",
     jobKey: "rapooAutoUpdate",
@@ -196,18 +270,24 @@ export function checkUpdateNow(ctx) {
 }
 
 export function onAutoUpdateComplete(ctx, res) {
-  if (!res || res.cancelled) return;
+  if (!res || res.cancelled) {
+    ctx.state._updateText = "v" + String(ctx.state.m_versionText || "").replace(/^v/, "");
+    return;
+  }
   const raw = res.text || (res.data && res.data.stdout) || "";
   const line = String(raw).trim().split(/\r?\n/).pop();
-  if (!line) return;
   try {
-    const d = JSON.parse(line);
+    const d = JSON.parse(line || "{}");
     if (d && d.updated) {
-      ctx.state._updateText = "已更新至 v" + String(d.latest || "") + "，正在重启…";
+      ctx.state._updateText = "正在更新并重启…";
     } else if (d && d.ok === false) {
-      ctx.state._updateText = "检查失败：" + String(d.message || "");
-    } else if (d) {
-      ctx.state._updateText = "当前已是最新版本 v" + String(d.current || "");
+      ctx.state._updateText = "检查失败";
+      ctx.state._updShownAt = String(Date.now());
+    } else {
+      ctx.state._updateText = "已是最新 v" + String(d.current || "1.10.9");
+      ctx.state._updShownAt = String(Date.now());
     }
-  } catch (e) {}
+  } catch (e) {
+    ctx.state._updateText = String(ctx.state.m_versionText || "v1.10.9");
+  }
 }
