@@ -1828,8 +1828,8 @@
       "horizontalAlignment": "left",
       "verticalAlignment": "center",
       "children": [
-        "m_ver_small",
-        "m_refresh_btn_wrap"
+        "m_refresh_btn_wrap",
+        "m_ver_small"
       ]
     }
   },
