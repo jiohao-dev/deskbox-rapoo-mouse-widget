@@ -1,36 +1,43 @@
-// 雷柏鼠标 DeskBox 卡片（v1.9.1 流畅版）：
-// 1. DeskBox 后台常驻 rapoo-probe.exe --watch 实时刷新鼠标状态；后台静默预取档位列表。
-// 2. 选项列表持久化缓存在 ctx.state 中，点击磁贴零等待立即弹出。
-// 3. 点选后立即关闭浮层并更新界面数值，后台极速写入硬件并用真实返回值校准。
+// 雷柏鼠标 DeskBox 卡片（v1.10.0）：
+// - 原生 command source 定时运行 --poll 刷新鼠标状态与预取的 DPI/回报率/配置列表。
+// - 点击磁贴立即弹出本地缓存列表；点选后立即更新界面，后台异步写入硬件。
 
 const FIELDS = [
   "m_online", "m_model", "m_img", "m_conn", "m_connText", "m_connIcon",
   "m_connTone", "m_connColor", "m_battery", "m_batColor", "m_charging",
   "m_dpi", "m_dpiColor", "m_rate", "m_rateColor", "m_config", "m_mode",
+  "m_sensorMode", "m_sensorModeVal", "m_sensorModeColor",
   "m_summary", "m_updated"
 ];
 
 const PICKER_META = {
-  dpi: { popoverId: "dpiPicker", setArg: "--set-dpi", title: "DPI", cacheKey: "_cacheDpi" },
-  rate: { popoverId: "ratePicker", setArg: "--set-rate", title: "回报率", cacheKey: "_cacheRate" },
-  cfg: { popoverId: "configPicker", setArg: "--set-config", title: "配置", cacheKey: "_cacheCfg" }
+  dpi: { popoverId: "dpiPicker", setArg: "--set-dpi", title: "DPI" },
+  rate: { popoverId: "ratePicker", setArg: "--set-rate", title: "回报率" },
+  cfg: { popoverId: "configPicker", setArg: "--set-config", title: "配置" },
+  perf: { popoverId: "sensorPicker", setArg: "--set-sensor-mode", title: "性能模式" }
 };
 
 const RR_HZ_BY_VAL = { "8": 125, "4": 250, "2": 500, "1": 1000, "132": 2000, "130": 4000, "129": 8000 };
 
+// 官方性能模式定义（value 与寄存器 0~5 一致）
+const SENSOR_MODES = [
+  { value: "5", short: "狂暴", title: "狂暴竞技模式", icon: "🚀", desc: "≥20K 引擎速率 · 疾速扫描", color: "danger" },
+  { value: "4", short: "竞技", title: "竞技超核模式", icon: "⚡", desc: "≥13K FPS 引擎扫描 · 全速竞技", color: "warning" },
+  { value: "3", short: "超核", title: "超核模式", icon: "🔥", desc: "超核电竞 · 微秒响应", color: "warning" },
+  { value: "2", short: "火力", title: "火力模式", icon: "🎮", desc: "High Performance · 电竞游戏", color: "accent" },
+  { value: "1", short: "均衡", title: "均衡模式", icon: "⚖️", desc: "Low Power · 游戏娱乐均衡省电", color: "success" },
+  { value: "0", short: "节能", title: "办公节能模式", icon: "🍃", desc: "Office · 最低功耗长效续航", color: "emerald" }
+];
+
+// 各回报率（Hz）允许的 sensorMode 值（与官方 A_HUB 一致）
+const RR_ALLOWED_BY_HZ = {
+  "125": [1, 0], "250": [1, 0], "500": [2, 1, 0], "1000": [5, 4, 3, 2, 1],
+  "2000": [5, 4, 3, 2], "4000": [5, 4, 3], "8000": [5, 4, 3]
+};
+
 function getProbePath(ctx) {
   if (!ctx.settings) return "";
   return String(ctx.settings.probePath || "").trim();
-}
-
-function parseList(raw) {
-  if (!raw) return [];
-  try {
-    const arr = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return Array.isArray(arr) ? arr : [];
-  } catch (e) {
-    return [];
-  }
 }
 
 function markActive(list, isActive) {
@@ -47,16 +54,38 @@ function markActive(list, isActive) {
   });
 }
 
+function buildSensorOptions(ctx) {
+  const curVal = String(ctx.state.m_sensorModeVal || "2");
+  const curRate = String(ctx.state.m_rate || "1000");
+  const allowed = RR_ALLOWED_BY_HZ[curRate] || RR_ALLOWED_BY_HZ["1000"];
+  return SENSOR_MODES.map(function (m) {
+    const on = String(m.value) === curVal;
+    const ok = allowed.indexOf(Number(m.value)) >= 0;
+    const next = {
+      value: m.value,
+      label: m.icon + " " + m.title,
+      desc: m.desc,
+      active: on ? "true" : "false",
+      enabled: ok ? "true" : "false",
+      tone: on ? "accent" : (ok ? "subtle" : "default"),
+      labelColor: ok ? "default" : "muted",
+      sub: on ? "✓ 当前使用" : (ok ? m.desc : "需切换到对应回报率后可用")
+    };
+    return next;
+  });
+}
+
 function syncComputedFromCache(ctx) {
-  ctx.state.dpiOptions = markActive(Array.isArray(ctx.state.dpiOptions) ? ctx.state.dpiOptions : parseList(ctx.state._cacheDpi), function (it) {
+  ctx.state.dpiOptions = markActive(Array.isArray(ctx.state.dpiOptions) ? ctx.state.dpiOptions : [], function (it) {
     return String(it.label || "") === String(ctx.state.m_dpi || "") + " DPI";
   });
-  ctx.state.rateOptions = markActive(Array.isArray(ctx.state.rateOptions) ? ctx.state.rateOptions : parseList(ctx.state._cacheRate), function (it) {
+  ctx.state.rateOptions = markActive(Array.isArray(ctx.state.rateOptions) ? ctx.state.rateOptions : [], function (it) {
     return String(it.label || "") === String(ctx.state.m_rate || "") + " Hz";
   });
-  ctx.state.configOptions = markActive(Array.isArray(ctx.state.configOptions) ? ctx.state.configOptions : parseList(ctx.state._cacheCfg), function (it) {
+  ctx.state.configOptions = markActive(Array.isArray(ctx.state.configOptions) ? ctx.state.configOptions : [], function (it) {
     return String(it.label || "") === String(ctx.state.m_config || "");
   });
+  ctx.state.sensorOptions = buildSensorOptions(ctx);
 }
 
 function saveOptionsToCache(ctx, opts) {
@@ -64,29 +93,7 @@ function saveOptionsToCache(ctx, opts) {
   if (Array.isArray(opts.dpis)) ctx.state.dpiOptions = opts.dpis;
   if (Array.isArray(opts.rates)) ctx.state.rateOptions = opts.rates;
   if (Array.isArray(opts.cfgs)) ctx.state.configOptions = opts.cfgs;
-  ctx.state._optionsCachedAt = String(Date.now());
   syncComputedFromCache(ctx);
-}
-
-function startWatch(ctx, exe) {
-  const now = Date.now();
-  ctx.state._probeLastStart = String(now);
-  ctx.state._probeBeat = String(now);
-  ctx.state._probePath = exe;
-  ctx.state._probeStatus = "starting";
-  ctx.dispatch([
-    { type: "job.cancel", jobKey: "rapooWatch" },
-    {
-      type: "command.run",
-      id: "rapooWatch",
-      jobKey: "rapooWatch",
-      executable: exe,
-      arguments: ["--watch"],
-      longRunning: true,
-      onProgress: "onRapooProgress",
-      onComplete: "onRapooComplete"
-    }
-  ]);
 }
 
 function applyPayload(ctx, text) {
@@ -98,21 +105,16 @@ function applyPayload(ctx, text) {
     return false;
   }
   if (!d || typeof d !== "object") return false;
-  // 刚点击完本地乐观更新后的 1.2 秒内，忽略后台旧轮询数值，防止数值闪回
   const optPending = Number(ctx.state._optimisticAt || 0) > 0 && Date.now() - Number(ctx.state._optimisticAt || 0) < 1200;
   for (const k of FIELDS) {
     if (d[k] !== undefined && d[k] !== null) {
-      if (optPending && (k === "m_dpi" || k === "m_rate" || k === "m_config" || k === "m_summary")) continue;
+      if (optPending && (k === "m_dpi" || k === "m_rate" || k === "m_config" || k === "m_sensorMode" || k === "m_sensorModeVal" || k === "m_summary")) continue;
       ctx.state[k] = String(d[k]);
     }
   }
-  if (d.options) {
-    saveOptionsToCache(ctx, d.options);
-  } else {
-    syncComputedFromCache(ctx);
-  }
-  ctx.state._probeBeat = String(Date.now());
-  ctx.state._probeStatus = "ok";
+  // 若本次返回附带新的性能模式但前端仍在乐观保护期，不覆盖
+  if (d.options) saveOptionsToCache(ctx, d.options);
+  else syncComputedFromCache(ctx);
   return true;
 }
 
@@ -131,28 +133,19 @@ function parseLastJson(res) {
 function openPicker(ctx, kind) {
   const meta = PICKER_META[kind];
   if (!meta) return;
-  // 纯本地缓存渲染：不触发任何外部命令，点击即秒开
   ctx.state._pickerKind = kind;
   syncComputedFromCache(ctx);
   ctx.dispatch({ type: "popover.open", popoverId: meta.popoverId });
 }
 
-export function openDpiPicker(ctx) {
-  openPicker(ctx, "dpi");
-}
-
-export function openRatePicker(ctx) {
-  openPicker(ctx, "rate");
-}
-
-export function openConfigPicker(ctx) {
-  openPicker(ctx, "cfg");
-}
+export function openDpiPicker(ctx) { openPicker(ctx, "dpi"); }
+export function openRatePicker(ctx) { openPicker(ctx, "rate"); }
+export function openConfigPicker(ctx) { openPicker(ctx, "cfg"); }
+export function openSensorPicker(ctx) { openPicker(ctx, "perf"); }
 
 function applyOptimistic(ctx, kind, value) {
   if (kind === "dpi") {
-    const list = Array.isArray(ctx.state.dpiOptions) ? ctx.state.dpiOptions : [];
-    for (const it of list) {
+    for (const it of ctx.state.dpiOptions || []) {
       if (String(it.value) === String(value)) {
         const num = parseInt(String(it.label || ""), 10);
         if (num > 0) ctx.state.m_dpi = String(num);
@@ -163,10 +156,18 @@ function applyOptimistic(ctx, kind, value) {
     const hz = RR_HZ_BY_VAL[String(value)];
     if (hz) ctx.state.m_rate = String(hz);
   } else if (kind === "cfg") {
-    const list = Array.isArray(ctx.state.configOptions) ? ctx.state.configOptions : [];
-    for (const it of list) {
+    for (const it of ctx.state.configOptions || []) {
       if (String(it.value) === String(value)) {
         ctx.state.m_config = String(it.label || "");
+        break;
+      }
+    }
+  } else if (kind === "perf") {
+    for (const m of SENSOR_MODES) {
+      if (String(m.value) === String(value)) {
+        ctx.state.m_sensorMode = m.icon + m.short;
+        ctx.state.m_sensorModeVal = m.value;
+        ctx.state.m_sensorModeColor = m.color;
         break;
       }
     }
@@ -181,10 +182,19 @@ export function pickOption(ctx) {
   const kind = String(ctx.state._pickerKind || "dpi");
   const meta = PICKER_META[kind] || PICKER_META.dpi;
 
-  // 立即关闭浮层并更新卡片数值（零等待视觉反馈）
   ctx.dispatch({ type: "popover.close", popoverId: meta.popoverId });
   if (!value || value === "undefined" || value === "null") return;
   if (String(ctx.state._actionBusy || "") === "true") return;
+
+  // 性能模式不支持当前回报率时给出提示而不写入
+  if (kind === "perf") {
+    const curRate = String(ctx.state.m_rate || "1000");
+    const allowed = RR_ALLOWED_BY_HZ[curRate] || [2, 1];
+    if (allowed.indexOf(Number(value)) < 0) {
+      ctx.state.m_summary = "当前回报率不支持该性能模式";
+      return;
+    }
+  }
 
   const exe = getProbePath(ctx);
   if (!exe) {
@@ -194,7 +204,7 @@ export function pickOption(ctx) {
 
   ctx.state._actionBusy = "true";
   ctx.state._optimisticAt = String(Date.now());
-  ctx.state.m_summary = meta.title + "已设为选中项，正在写入…";
+  ctx.state.m_summary = meta.title + "正在应用…";
   applyOptimistic(ctx, kind, value);
 
   ctx.dispatch({
@@ -213,32 +223,20 @@ export function onInit(ctx) {
   if (!Array.isArray(ctx.state.dpiOptions)) ctx.state.dpiOptions = [];
   if (!Array.isArray(ctx.state.rateOptions)) ctx.state.rateOptions = [];
   if (!Array.isArray(ctx.state.configOptions)) ctx.state.configOptions = [];
+  if (!Array.isArray(ctx.state.sensorOptions)) ctx.state.sensorOptions = [];
   syncComputedFromCache(ctx);
   ctx.state._pickerKind = "dpi";
 }
 
-// 实时状态由 DeskBox 原生 command source（--poll）通过 stateMap 自动刷新；
-// 收到后台数据源数据时，若是选项列表附带则同步缓存（--poll 不返回 options，主列表靠预读缓存）。
 export function onSourceData(ctx, sourceId, rawText) {
   if (sourceId !== "rapooPoll") return;
-  ctx.state._lastPoll = String(Date.now());
   if (rawText) {
     try {
       const d = JSON.parse(rawText);
       if (d && d.options) saveOptionsToCache(ctx, d.options);
     } catch (e) {}
   }
-  // 后台轮询更新数值后同步刷新列表里的「✓ 当前使用」高亮
   syncComputedFromCache(ctx);
-}
-
-export function onOptionsComplete(ctx, res) {
-  ctx.state._loadingOptions = "false";
-  if (!res || res.cancelled) return;
-  const d = parseLastJson(res);
-  if (d && d.options) {
-    saveOptionsToCache(ctx, d.options);
-  }
 }
 
 export function onRapooActionComplete(ctx, res) {
@@ -252,7 +250,14 @@ export function onRapooActionComplete(ctx, res) {
   if (res.cancelled) return;
   const d = parseLastJson(res);
   if (d) {
+    if (d.m_summary && d.m_summary.indexOf("操作失败") === 0) {
+      ctx.state.m_summary = d.m_summary;
+    }
     applyPayload(ctx, JSON.stringify(d));
+    // 若后端返回操作失败（如模式不受支持），显示错误信息并刷新性能模式列表
+    if (d.m_summary && (d.m_summary.indexOf("操作失败") === 0 || d.m_summary.indexOf("不支持") >= 0)) {
+      ctx.state.m_summary = d.m_summary.replace("操作失败: ", "修改失败：");
+    }
   } else {
     ctx.state.m_summary = ctx.state.m_dpi + " DPI · " + ctx.state.m_rate + "Hz · " + ctx.state.m_config;
   }
@@ -260,7 +265,6 @@ export function onRapooActionComplete(ctx, res) {
 }
 
 export function onTick(ctx, nowMs) {
-  // 原生 command source（--poll）每轮通过 m_optJson 携带预取的选项列表
   const rawOpt = ctx.state.m_optJson;
   if (rawOpt && rawOpt !== ctx.state._optHandled) {
     try {
@@ -269,8 +273,7 @@ export function onTick(ctx, nowMs) {
       ctx.state._optHandled = String(rawOpt);
     } catch (e) {}
   }
-  // 当鼠标数值被后台轮询刷新时，同步刷新列表「✓ 当前使用」高亮
-  const sig = String(ctx.state.m_dpi) + "|" + String(ctx.state.m_rate) + "|" + String(ctx.state.m_config);
+  const sig = String(ctx.state.m_dpi) + "|" + String(ctx.state.m_rate) + "|" + String(ctx.state.m_config) + "|" + String(ctx.state.m_sensorModeVal);
   if (sig !== ctx.state._lastHlSig) {
     ctx.state._lastHlSig = sig;
     syncComputedFromCache(ctx);

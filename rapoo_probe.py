@@ -31,6 +31,46 @@ if os.path.isfile(os.path.join(BASE_DIR, "rapoo_models.json")):
 
 VALID_RR = {8: 125, 4: 250, 2: 500, 1: 1000, 132: 2000, 130: 4000, 129: 8000}
 RR_ORDER = [8, 4, 2, 1, 132, 130, 129]
+
+# 性能模式（与雷柏官方 A_HUB 一致：0~5 编码）
+SENSOR_MODES = [
+    (5, "狂暴", "狂暴竞技模式", "🚀", "≥20K 引擎速率 · 疾速扫描", "danger"),
+    (4, "竞技", "竞技超核模式", "⚡", "≥13K FPS 引擎扫描 · 全速竞技", "warning"),
+    (3, "超核", "超核模式", "🔥", "超核电竞 · 微秒响应", "warning"),
+    (2, "火力", "火力模式", "🎮", "High Performance · 电竞游戏", "accent"),
+    (1, "均衡", "均衡模式", "⚖️", "Low Power · 游戏娱乐均衡省电", "success"),
+    (0, "节能", "办公模式", "🍃", "Office · 最低功耗长效续航", "emerald"),
+]
+
+# 官方规定各回报率允许的 sensorMode 值
+RR_ALLOWED_MODES = {
+    8: [1, 0],
+    4: [1, 0],
+    2: [2, 1, 0],
+    1: [5, 4, 3, 2, 1],
+    132: [5, 4, 3, 2],
+    130: [5, 4, 3],
+    129: [5, 4, 3],
+}
+
+
+def sensor_mode_meta(mode_val):
+    for m in SENSOR_MODES:
+        if m[0] == mode_val:
+            return m
+    return SENSOR_MODES[3]
+
+
+def read_sensor_mode(dev, cfg_idx, rr_val):
+    """读取当前回报率槽位对应的性能模式编码（0~5）。"""
+    try:
+        idx = RR_ORDER.index(rr_val) if rr_val in RR_ORDER else 3
+    except ValueError:
+        idx = 3
+    raw = dev.read_eeprom(dev.slot_addr(cfg_idx, 732 + idx), 1, retries=2, timeout=0.35)
+    if raw and 0 <= raw[0] <= 5:
+        return int(raw[0])
+    return 2
 BAT_CACHE = os.path.join(os.environ.get("TEMP") or EXE_DIR, "rapoo_probe_bat.json")
 OPTIONS_CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget", "options_cache.json")
 
@@ -376,6 +416,9 @@ def build_output(info, dpi=None, rr_hz=None, name=None, bat=None, charging=False
         "m_rateColor": rate_color(rr_hz) if rr_hz else "muted",
         "m_config": name or "--",
         "m_mode": name or "--",
+        "m_sensorMode": "--",
+        "m_sensorModeVal": "2",
+        "m_sensorModeColor": "accent",
         "m_summary": f"{dpi} DPI · {rr_hz}Hz · {name}" if (dpi and rr_hz and name) else f"{model} · {conn_text}",
         "m_updated": time.strftime("%H:%M:%S"),
     }
@@ -432,17 +475,44 @@ def run_poll():
         dpi = rr_hz = None
         cfg_idx = 0
         name = None
+        sensor_mode_val = None
         if frame and not frame.get("legacy") and frame.get("rpt") in VALID_RR and (frame.get("dpi") or 0) >= 50:
             dpi = frame["dpi"]
             rr_hz = VALID_RR[frame["rpt"]]
             cfg_idx = int(frame.get("cfg") or 0) & 7
             name = read_name_transient(info, cfg_idx) or f"CFG{cfg_idx + 1}"
+            # 广播帧不含性能模式，额外读 1 字节寄存器获取当前性能模式（很快）
+            try:
+                with hid_bus_lock(pid, timeout_ms=800):
+                    d = open_dev(info)
+                    try:
+                        sensor_mode_val = read_sensor_mode(d, cfg_idx, frame["rpt"])
+                    finally:
+                        close_dev(d)
+            except Exception:
+                sensor_mode_val = None
         else:
-            # 无广播帧时轻量读取当前配置参数（3~4 次寄存器读）
+            # 无广播帧时轻量读取当前配置参数
             m = read_metrics_transient(info)
             if m:
                 dpi, rr_hz, name, cfg_idx = m
+            try:
+                with hid_bus_lock(pid, timeout_ms=800):
+                    d = open_dev(info)
+                    try:
+                        rr_b = d.read_eeprom(d.slot_addr(cfg_idx, 640), 1, retries=2, timeout=0.3)
+                        sensor_mode_val = read_sensor_mode(d, cfg_idx, rr_b[0] if rr_b else 1)
+                    finally:
+                        close_dev(d)
+            except Exception:
+                pass
         out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
+        if sensor_mode_val is not None:
+            _val, short, _full, icon, _desc, col = sensor_mode_meta(sensor_mode_val)
+            out["m_sensorMode"] = f"{icon}{short}"
+            out["m_sensorModeVal"] = str(sensor_mode_val)
+            out["m_sensorModeColor"] = col
+            out["m_mode"] = f"{icon}{short}"
         opts = load_options_cache(pid)
         if opts is None:
             try:
@@ -539,6 +609,17 @@ def exec_command_on_dev(dev, action, target=None, metrics_hint=None):
         if rv != (cur_rr_b[0] if cur_rr_b else 1):
             dev.write_eeprom(dev.slot_addr(cfg, 640), [rv])
             time.sleep(0.06)
+    elif action == "--set-sensor-mode":
+        sm = int(target)
+        if not (0 <= sm <= 5):
+            raise ValueError("不支持的性能模式")
+        rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.4)
+        rr_val = rr_b[0] if rr_b else 1
+        if sm not in RR_ALLOWED_MODES.get(rr_val, [2, 1]):
+            raise ValueError("当前回报率不支持该性能模式")
+        idx = RR_ORDER.index(rr_val) if rr_val in RR_ORDER else 3
+        dev.write_eeprom(dev.slot_addr(cfg, 732 + idx), [sm])
+        time.sleep(0.06)
     elif action == "--set-config":
         idx = int(target)
         if not (0 <= idx < 8):
@@ -572,7 +653,7 @@ def exec_command_on_dev(dev, action, target=None, metrics_hint=None):
         dpi = (xs[pos] | (xs[pos + 1] << 8)) if xs and pos + 1 < len(xs) else 0
         name = read_config_name(dev, cfg)
         if dpi >= 50 and rr_hz:
-            return (dpi, rr_hz, name, cfg), cfg
+            return (dpi, rr_hz, name, cfg, c1[0] if c1 else 1), cfg
     except Exception:
         pass
     return read_metrics(dev, cfg), cfg
@@ -593,8 +674,19 @@ def run_action(action, target=None, with_options=False):
             try:
                 metrics, _cfg = exec_command_on_dev(dev, action, target)
                 if metrics:
-                    dpi, rr_hz, name, _ = metrics
+                    dpi, rr_hz, name = metrics[0], metrics[1], metrics[2]
                     out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
+                    try:
+                        rr_cur_b = dev.read_eeprom(dev.slot_addr(_cfg, 640), 1, retries=2, timeout=0.3)
+                        rr_cur = rr_cur_b[0] if rr_cur_b else 1
+                        sm_val = read_sensor_mode(dev, _cfg, rr_cur)
+                        _val, short, _full, icon, _desc, col = sensor_mode_meta(sm_val)
+                        out["m_sensorMode"] = f"{icon}{short}"
+                        out["m_sensorModeVal"] = str(sm_val)
+                        out["m_sensorModeColor"] = col
+                        out["m_mode"] = f"{icon}{short}"
+                    except Exception:
+                        pass
                 else:
                     out = build_output(info, bat=bat, charging=charging)
                 if action == "--options":
@@ -618,7 +710,7 @@ def run_action(action, target=None, with_options=False):
     emit(out)
 
 
-# ---------------- 常驻监听模式（--watch） ----------------
+# ---------------- 状态广播帧辅助（供 --poll 使用） ----------------
 
 def open_status_listener(pid):
     import hid
@@ -664,324 +756,10 @@ def read_status_frame(h):
     return frame
 
 
-def run_watch():
-    from rapoo import detect_rapoo_mouse
-    try:
-        os.makedirs(IPC_DIR, exist_ok=True)
-        # 清理旧的指令文件，避免重启后执行过期指令
-        if os.path.isfile(IPC_CMD_FILE):
-            os.remove(IPC_CMD_FILE)
-    except Exception:
-        pass
-
-    info = None
-    info_checked = 0.0
-    listener = None
-    listener_pid = None
-    listener_cooldown = 0.0
-    cmd_dev = None          # 常驻写通道句柄，避免每次重新打开
-    cmd_dev_pid = None
-    last_frame_time = 0.0
-    last_poll_time = 0.0
-    bat = None
-    charging = False
-    bat_pid = None
-    name_cache = {}         # cfg_idx -> (timestamp, name)
-    metrics = None          # dict(dpi, rate, name, cfg)
-    options_cache = None
-    options_time = 0.0
-    last_ipc_check = 0.0
-    last_key = None
-    last_emit = 0.0
-
-    def close_listener():
-        nonlocal listener, listener_pid
-        if listener:
-            try:
-                listener.close()
-            except Exception:
-                pass
-        listener = None
-        listener_pid = None
-
-    def close_cmd_dev():
-        nonlocal cmd_dev, cmd_dev_pid
-        close_dev(cmd_dev)
-        cmd_dev = None
-        cmd_dev_pid = None
-
-    def resolve_name(cfg_idx, force=False):
-        now = time.time()
-        c = name_cache.get(cfg_idx)
-        if c and not force and now - c[0] < 30.0:
-            return c[1]
-        if cfg_idx in name_cache:
-            return c[1]
-        name = c[1] if c else f"CFG{cfg_idx + 1}"
-        # 初次没有缓存时再轻量读取一次
-        if not c:
-            try:
-                if cmd_dev is None and info:
-                    with hid_bus_lock(info.get("pid"), timeout_ms=1500):
-                        d = open_dev(info)
-                        try:
-                            name = read_config_name(d, cfg_idx) or name
-                        finally:
-                            close_dev(d)
-                elif cmd_dev is not None:
-                    name = read_config_name(cmd_dev, cfg_idx) or name
-            except Exception:
-                pass
-        name_cache[cfg_idx] = (now, name)
-        return name
-
-    def mark_all_offline():
-        nonlocal metrics, options_cache, last_key, last_emit, bat, charging, bat_pid, info
-        close_listener()
-        close_cmd_dev()
-        metrics = None
-        options_cache = None
-        bat, charging, bat_pid = None, False, None
-        info = None
-        out = offline_output()
-        key = {k: v for k, v in out.items() if k != "m_updated"}
-        if key != last_key or time.time() - last_emit >= 2.0:
-            emit(out)
-            last_key, last_emit = key, time.time()
-
-    while True:
-        try:
-            now = time.time()
-            if info is None or now - info_checked >= 2.0:
-                info_checked = now
-                try:
-                    new_info = detect_rapoo_mouse()
-                except Exception:
-                    new_info = None
-                if new_info is None:
-                    if info is not None:
-                        mark_all_offline()
-                    out = offline_output()
-                    key = {k: v for k, v in out.items() if k != "m_updated"}
-                    if key != last_key or now - last_emit >= 2.0:
-                        emit(out)
-                        last_key, last_emit = key, now
-                    time.sleep(0.25)
-                    continue
-                if info is None or new_info.get("pid") != info.get("pid"):
-                    close_listener()
-                    close_cmd_dev()
-                    metrics = None
-                    options_cache = None
-                    name_cache = {}
-                    bat, charging = load_bat_cache(new_info.get("pid"))
-                    bat_pid = new_info.get("pid") if bat is not None else None
-                    last_frame_time = 0.0
-                    last_poll_time = 0.0
-                info = new_info
-
-            driver = info.get("driver") or "VT_nrf54L"
-            pid = info.get("pid")
-
-            # ---- 1. 处理卡片下发的 IPC 指令（零进程启动开销） ----
-            if now - last_ipc_check >= 0.05 and os.path.isfile(IPC_CMD_FILE):
-                last_ipc_check = now
-                raw_cmd = None
-                try:
-                    with open(IPC_CMD_FILE, "r", encoding="utf-8") as f:
-                        raw_cmd = f.read()
-                    os.remove(IPC_CMD_FILE)
-                except Exception:
-                    raw_cmd = None
-                if raw_cmd and driver == "VT_nrf54L":
-                    cmd_obj = None
-                    try:
-                        cmd_obj = json.loads(raw_cmd)
-                    except Exception:
-                        cmd_obj = None
-                    if isinstance(cmd_obj, dict):
-                        act = str(cmd_obj.get("action") or "")
-                        tgt = cmd_obj.get("target")
-                        force_opts = bool(cmd_obj.get("refreshOptions"))
-                        if act in ("--set-dpi", "--set-rate", "--set-config", "--cycle-dpi", "--cycle-rate", "--cycle-config", "--options"):
-                            m_tuple = None
-                            with hid_bus_lock(pid, timeout_ms=3000):
-                                try:
-                                    if cmd_dev is None or cmd_dev_pid != pid:
-                                        close_cmd_dev()
-                                        cmd_dev = open_dev(info)
-                                        cmd_dev_pid = pid
-                                    m_tuple, _c = exec_command_on_dev(cmd_dev, act, tgt)
-                                    opts = build_options(cmd_dev, _c)
-                                    options_cache = opts
-                                    options_time = now
-                                except Exception:
-                                    close_cmd_dev()
-                                    m_tuple = None
-                                    opts = None
-                            if m_tuple:
-                                dpi, rr_hz, name, cfg = m_tuple
-                                name_cache[cfg] = (now, name)
-                                metrics = {"dpi": dpi, "rate": rr_hz, "name": name, "cfg": cfg}
-                                last_poll_time = now
-                            out = build_output(info, dpi=metrics.get("dpi") if metrics else None,
-                                               rr_hz=metrics.get("rate") if metrics else None,
-                                               name=metrics.get("name") if metrics else None,
-                                               bat=bat if bat_pid == pid else None,
-                                               charging=charging if bat_pid == pid else False)
-                            out["options"] = options_cache if options_cache else (opts if opts else None)
-                            if act != "--options":
-                                out["actionResult"] = {"ok": m_tuple is not None, "action": act, "target": str(tgt)}
-                            emit(out)
-                            last_key = {k: v for k, v in out.items() if k != "m_updated"}
-                            last_emit = now
-                            time.sleep(0.04)
-                            continue
-
-            # ---- 2. 监听状态广播帧 ----
-            if driver == "VT_nrf54L":
-                if listener is None and now >= listener_cooldown:
-                    try:
-                        listener = open_status_listener(pid)
-                        if listener is not None:
-                            listener_pid = pid
-                    except Exception:
-                        listener = None
-                        listener_pid = None
-                        listener_cooldown = now + 10.0
-
-                frame = None
-                if listener is not None:
-                    try:
-                        frame = read_status_frame(listener)
-                    except Exception:
-                        close_listener()
-                        listener_cooldown = now + 10.0
-                        frame = None
-
-                if frame:
-                    last_frame_time = now
-                    if frame.get("battery") is not None:
-                        new_bat = int(frame["battery"])
-                        new_chg = bool(frame.get("charging"))
-                        if new_bat != bat or new_chg != charging or bat_pid != pid:
-                            bat, charging, bat_pid = new_bat, new_chg, pid
-                            save_bat_cache(pid, bat, charging)
-                    if not frame.get("legacy"):
-                        rpt = frame.get("rpt")
-                        dpi = frame.get("dpi") or 0
-                        cfg = frame.get("cfg")
-                        if rpt in VALID_RR and dpi >= 50:
-                            if not (0 <= cfg <= 7):
-                                cfg = 0
-                            prev_cfg = metrics.get("cfg") if metrics else None
-                            if cfg != prev_cfg or not metrics:
-                                # 从缓存取名称（切换前已缓存全部配置名，无需重新读 EEPROM）
-                                name = name_cache.get(cfg, (0, None))[1] or (metrics.get("name") if prev_cfg == cfg and metrics else None)
-                                if not name:
-                                    name = resolve_name(cfg, force=False)
-                            else:
-                                name = metrics.get("name")
-                            metrics = {"dpi": dpi, "rate": VALID_RR[rpt], "name": name, "cfg": cfg}
-
-                # 没收到广播帧时低频兜底 EEPROM 轮询
-                last_source = max(last_frame_time, last_poll_time)
-                need_poll = metrics is None or (now - last_source >= 5.0)
-                if need_poll and now - last_poll_time >= 2.0 and cmd_dev is None:
-                    last_poll_time = now
-                    try:
-                        m = read_metrics_transient(info)
-                        if m:
-                            dpi, rr_hz, name, cfg = m
-                            name_cache[cfg] = (now, name)
-                            metrics = {"dpi": dpi, "rate": rr_hz, "name": name, "cfg": cfg}
-                    except Exception:
-                        pass
-
-                # 预读选项列表与所有配置名称（后台静默完成，点击时直接秒开）
-                if options_cache is None or now - options_time > 45.0:
-                    try:
-                        with hid_bus_lock(pid, timeout_ms=2000):
-                            if cmd_dev is None or cmd_dev_pid != pid:
-                                close_cmd_dev()
-                                cmd_dev = open_dev(info)
-                                cmd_dev_pid = pid
-                            cur_c = read_current_cfg_idx(cmd_dev)
-                            for i, nm in list_existing_configs(cmd_dev, cur_c):
-                                name_cache[i] = (now, nm)
-                            if metrics and metrics.get("cfg") in name_cache:
-                                metrics["name"] = name_cache[metrics["cfg"]][1]
-                            options_cache = build_options(cmd_dev, cur_c)
-                            options_time = now
-                            last_poll_time = now
-                    except Exception:
-                        options_time = now - 30.0  # 30 秒后重试
-            else:
-                close_cmd_dev()
-                if listener is None or listener_pid != pid:
-                    if now >= listener_cooldown:
-                        try:
-                            listener = open_status_listener(pid)
-                            if listener is not None:
-                                listener_pid = pid
-                        except Exception:
-                            listener = None
-                            listener_cooldown = now + 10.0
-                frame = None
-                if listener is not None:
-                    try:
-                        frame = read_status_frame(listener)
-                    except Exception:
-                        close_listener()
-                        listener_cooldown = now + 10.0
-                if frame and frame.get("battery") is not None:
-                    last_frame_time = now
-                    bat = int(frame["battery"])
-                    charging = bool(frame.get("charging"))
-                    bat_pid = pid
-                    save_bat_cache(pid, bat, charging)
-
-            if metrics:
-                out = build_output(info, dpi=metrics.get("dpi"), rr_hz=metrics.get("rate"),
-                                   name=metrics.get("name"),
-                                   bat=bat if bat_pid == pid else None,
-                                   charging=charging if bat_pid == pid else False)
-            else:
-                out = build_output(info, bat=bat if bat_pid == pid else None,
-                                   charging=charging if bat_pid == pid else False)
-            if options_cache is not None:
-                out["options"] = options_cache
-            out["m_ipcFile"] = IPC_CMD_FILE
-
-            key = {k: v for k, v in out.items() if k != "m_updated"}
-            if key != last_key or now - last_emit >= 1.5:
-                emit(out)
-                last_key, last_emit = key, now
-
-            if driver == "VT_nrf54L" and listener is not None:
-                if last_frame_time and now - last_frame_time > 6.0:
-                    close_listener()
-                    listener_cooldown = now + 8.0
-
-            time.sleep(0.05)
-        except KeyboardInterrupt:
-            break
-        except Exception:
-            try:
-                close_listener()
-                close_cmd_dev()
-            except Exception:
-                pass
-            info = None
-            time.sleep(0.5)
-
-
 def main():
     args = sys.argv[1:]
     if "--poll" in args:
         run_poll()
-    elif "--watch" in args:
-        run_watch()
     elif "--options" in args:
         run_action("--options")
     elif "--set-dpi" in args:
@@ -993,6 +771,9 @@ def main():
     elif "--set-config" in args:
         i = args.index("--set-config")
         run_action("--set-config", args[i + 1] if i + 1 < len(args) else None, with_options=False)
+    elif "--set-sensor-mode" in args:
+        i = args.index("--set-sensor-mode")
+        run_action("--set-sensor-mode", args[i + 1] if i + 1 < len(args) else None, with_options=False)
     elif "--cycle-dpi" in args:
         run_action("--cycle-dpi", with_options=False)
     elif "--cycle-rate" in args:

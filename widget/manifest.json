@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：后台常驻预取列表秒开弹窗，点击磁贴选择后立即生效。",
+  "description": "雷柏鼠标实时状态卡片：点击磁贴秒开列表，一键切换 DPI、回报率、性能模式（狂暴/竞技/超核/火力/均衡/节能）与配置。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
-    "width": 320,
+    "width": 300,
     "height": 188
   },
   "state": {
@@ -33,10 +33,6 @@
     "m_fw": "--",
     "m_summary": "首次需在权限中允许命令执行",
     "m_updated": "--:--:--",
-    "_probeBeat": "0",
-    "_probeLastStart": "0",
-    "_probePath": "",
-    "_probeStatus": "idle",
     "_actionBusy": "false",
     "_actionType": "",
     "_actionLabel": "",
@@ -50,7 +46,11 @@
     "_lastPoll": "",
     "m_optJson": "",
     "_optHandled": "",
-    "_lastHlSig": ""
+    "_lastHlSig": "",
+    "m_sensorMode": "🎮火力",
+    "m_sensorModeVal": "2",
+    "m_sensorModeColor": "accent",
+    "sensorOptions": []
   },
   "capsule": {
     "glyph": "🖱️",
@@ -96,6 +96,13 @@
       "height": 190,
       "placement": "top",
       "root": "pk_cfg_root"
+    },
+    "sensorPicker": {
+      "title": "性能模式",
+      "width": 260,
+      "height": 320,
+      "placement": "top",
+      "root": "pk_perf_root"
     }
   },
   "root": "m_main",
@@ -236,19 +243,20 @@
     },
     "m_pills": {
       "type": "Grid",
-      "columns": "*,*,*",
+      "columns": "*,*,*,*",
       "rows": "Auto",
-      "spacing": 5,
+      "spacing": 4,
       "children": [
         "m_p1",
         "m_p2",
+        "m_p4",
         "m_p3"
       ]
     },
     "m_p1": {
       "type": "Card",
       "tone": "subtle",
-      "padding": "4,5,4,5",
+      "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
         "type": "script.run",
@@ -267,7 +275,8 @@
       "color": "${state.m_dpiColor}",
       "fontWeight": "bold",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "fontSize": 11
     },
     "m_p1_s": {
       "type": "Text",
@@ -280,7 +289,7 @@
     "m_p2": {
       "type": "Card",
       "tone": "subtle",
-      "padding": "4,5,4,5",
+      "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
         "type": "script.run",
@@ -299,7 +308,8 @@
       "color": "${state.m_rateColor}",
       "fontWeight": "bold",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "fontSize": 11
     },
     "m_p2_s": {
       "type": "Text",
@@ -312,7 +322,7 @@
     "m_p3": {
       "type": "Card",
       "tone": "subtle",
-      "padding": "4,5,4,5",
+      "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
         "type": "script.run",
@@ -331,11 +341,12 @@
       "color": "default",
       "fontWeight": "bold",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "fontSize": 11
     },
     "m_p3_s": {
       "type": "Text",
-      "text": "配置名称 ▾",
+      "text": "方案 ▾",
       "style": "caption",
       "color": "muted",
       "maxLines": 1,
@@ -371,7 +382,7 @@
       "type": "KeyValueRow",
       "icon": "sparkles",
       "label": "DPI / 回报率",
-      "value": "${state.m_dpi} DPI · ${state.m_rate} Hz",
+      "value": "${state.m_dpi} DPI · ${state.m_rate} Hz · ${state.m_sensorMode}",
       "padding": "2,0"
     },
     "mk2": {
@@ -490,16 +501,6 @@
       "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
       "maxLines": 1
     },
-    "pk_dpi_foot": {
-      "type": "Button",
-      "text": "关闭",
-      "variant": "ghost",
-      "horizontalAlignment": "stretch",
-      "onClick": {
-        "type": "popover.close",
-        "popoverId": "dpiPicker"
-      }
-    },
     "pk_rate_root": {
       "type": "Stack",
       "padding": "4,2,8,6",
@@ -560,16 +561,6 @@
       "style": "caption",
       "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
       "maxLines": 1
-    },
-    "pk_rate_foot": {
-      "type": "Button",
-      "text": "关闭",
-      "variant": "ghost",
-      "horizontalAlignment": "stretch",
-      "onClick": {
-        "type": "popover.close",
-        "popoverId": "ratePicker"
-      }
     },
     "pk_cfg_root": {
       "type": "Stack",
@@ -632,16 +623,6 @@
       "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
       "maxLines": 1
     },
-    "pk_cfg_foot": {
-      "type": "Button",
-      "text": "关闭",
-      "variant": "ghost",
-      "horizontalAlignment": "stretch",
-      "onClick": {
-        "type": "popover.close",
-        "popoverId": "configPicker"
-      }
-    },
     "pk_dpi_scroll": {
       "type": "Scroll",
       "height": 265,
@@ -662,6 +643,106 @@
       "children": [
         "pk_cfg_list"
       ]
+    },
+    "m_p4": {
+      "type": "Card",
+      "tone": "subtle",
+      "padding": "4,2,4,2",
+      "spacing": 1,
+      "onClick": {
+        "type": "script.run",
+        "fn": "openSensorPicker"
+      },
+      "tooltip": "点击选择性能模式",
+      "children": [
+        "m_p4_t",
+        "m_p4_s"
+      ]
+    },
+    "m_p4_t": {
+      "type": "Text",
+      "text": "${state.m_sensorMode}",
+      "style": "caption",
+      "color": "${state.m_sensorModeColor}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "horizontalAlignment": "center",
+      "fontSize": 11
+    },
+    "m_p4_s": {
+      "type": "Text",
+      "text": "性能 ▾",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1,
+      "horizontalAlignment": "center"
+    },
+    "pk_perf_root": {
+      "type": "Stack",
+      "padding": "4,4,8,6",
+      "spacing": 4,
+      "height": 272,
+      "children": [
+        "pk_perf_hint",
+        "pk_perf_scroll",
+        "pk_perf_empty"
+      ]
+    },
+    "pk_perf_hint": {
+      "type": "Text",
+      "text": "不同回报率支持的模式范围不同",
+      "style": "caption",
+      "color": "muted",
+      "maxLines": 1
+    },
+    "pk_perf_scroll": {
+      "type": "Scroll",
+      "height": 240,
+      "children": [
+        "pk_perf_list"
+      ]
+    },
+    "pk_perf_list": {
+      "type": "List",
+      "items": "${state.sensorOptions}",
+      "itemTemplate": "pk_perf_row"
+    },
+    "pk_perf_empty": {
+      "type": "Text",
+      "text": "正在读取…",
+      "style": "caption",
+      "color": "muted",
+      "when": "${state.sensorOptions.length == 0}"
+    },
+    "pk_perf_row": {
+      "type": "Card",
+      "tone": "${$item.tone}",
+      "padding": "5,8,5,8",
+      "spacing": 1,
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickOption",
+        "arg": "${$item.value}"
+      },
+      "children": [
+        "pk_perf_label",
+        "pk_perf_sub"
+      ]
+    },
+    "pk_perf_label": {
+      "type": "Text",
+      "text": "${$item.label}",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${$item.labelColor}",
+      "maxLines": 1
+    },
+    "pk_perf_sub": {
+      "type": "Text",
+      "text": "${$item.sub}",
+      "style": "caption",
+      "color": "${$item.active == 'true' ? 'accent' : ($item.enabled == 'true' ? 'muted' : 'warning')}",
+      "maxLines": 1
     }
   },
   "minAppVersion": "1.6.3",
@@ -704,7 +785,7 @@
       "arguments": [
         "--poll"
       ],
-      "intervalMs": 2000,
+      "intervalMs": 2500,
       "stateMap": {
         "m_online": "m_online",
         "m_model": "m_model",
@@ -725,7 +806,10 @@
         "m_mode": "m_mode",
         "m_summary": "m_summary",
         "m_updated": "m_updated",
-        "m_optJson": "m_optJson"
+        "m_optJson": "m_optJson",
+        "m_sensorMode": "m_sensorMode",
+        "m_sensorModeVal": "m_sensorModeVal",
+        "m_sensorModeColor": "m_sensorModeColor"
       }
     }
   ]
