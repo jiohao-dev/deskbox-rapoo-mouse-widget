@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "author": "zjh20031027",
-  "description": "雷柏鼠标实时状态卡片：点击磁贴秒开列表，一键切换 DPI、回报率、性能模式（狂暴/竞技/超核/火力/均衡/节能）与配置；单滚动容器顺滑浏览。",
+  "description": "雷柏鼠标实时状态卡片：一键秒切 DPI、回报率、性能模式与配置，自动检查 GitHub 最新版本。",
   "origin": "community",
   "icon": "🖱️",
   "defaultSize": {
@@ -44,13 +44,18 @@
     "_loadingOptions": "false",
     "_optionsCachedAt": "0",
     "_lastPoll": "",
-    "m_optJson": "",
-    "_optHandled": "",
     "_lastHlSig": "",
     "m_sensorMode": "🎮火力",
     "m_sensorModeVal": "2",
     "m_sensorModeColor": "accent",
-    "sensorOptions": []
+    "sensorOptions": [],
+    "_lastUpdateCheck": "",
+    "_updateText": "",
+    "_checkingUpdate": "false",
+    "m_cfgIdx": "",
+    "_optCfgIdx": "",
+    "_optLastTry": "0",
+    "_fetchingOpts": "false"
   },
   "capsule": {
     "glyph": "🖱️",
@@ -72,35 +77,35 @@
     "mouseDetail": {
       "title": "雷柏鼠标 · 官方驱动入口",
       "width": 320,
-      "height": 250,
+      "height": 380,
       "placement": "bottom",
       "root": "mp_root"
     },
     "dpiPicker": {
       "title": "选择 DPI 档位",
-      "width": 240,
-      "height": 355,
+      "width": 260,
+      "height": 196,
       "placement": "top",
       "root": "pk_dpi_root"
     },
     "ratePicker": {
       "title": "选择回报率",
-      "width": 240,
-      "height": 345,
+      "width": 256,
+      "height": 224,
       "placement": "top",
       "root": "pk_rate_root"
     },
     "configPicker": {
       "title": "选择配置",
-      "width": 230,
-      "height": 215,
+      "width": 236,
+      "height": 340,
       "placement": "top",
       "root": "pk_cfg_root"
     },
     "sensorPicker": {
       "title": "性能模式",
-      "width": 268,
-      "height": 320,
+      "width": 272,
+      "height": 232,
       "placement": "top",
       "root": "pk_perf_root"
     }
@@ -152,11 +157,15 @@
         "m_model",
         "m_conn_row"
       ],
-      "column": 1
+      "column": 1,
+      "onClick": {
+        "type": "popover.open",
+        "popoverId": "mouseDetail"
+      }
     },
     "m_brand": {
       "type": "Text",
-      "text": "雷柏 RAPOO · 鼠标",
+      "text": "雷柏 RAPOO · 详情",
       "style": "caption",
       "color": "muted",
       "maxLines": 1
@@ -259,8 +268,8 @@
       "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
-        "type": "script.run",
-        "fn": "openDpiPicker"
+        "type": "popover.open",
+        "popoverId": "dpiPicker"
       },
       "children": [
         "m_p1_t",
@@ -271,20 +280,19 @@
     "m_p1_t": {
       "type": "Text",
       "text": "${state.m_dpi}",
-      "style": "caption",
       "color": "${state.m_dpiColor}",
       "fontWeight": "bold",
       "maxLines": 1,
       "horizontalAlignment": "center",
-      "fontSize": 11
+      "style": "caption"
     },
     "m_p1_s": {
       "type": "Text",
       "text": "DPI ▾",
-      "style": "caption",
       "color": "muted",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "style": "caption"
     },
     "m_p2": {
       "type": "Card",
@@ -292,8 +300,8 @@
       "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
-        "type": "script.run",
-        "fn": "openRatePicker"
+        "type": "popover.open",
+        "popoverId": "ratePicker"
       },
       "children": [
         "m_p2_t",
@@ -304,20 +312,19 @@
     "m_p2_t": {
       "type": "Text",
       "text": "${state.m_rate}",
-      "style": "caption",
       "color": "${state.m_rateColor}",
       "fontWeight": "bold",
       "maxLines": 1,
       "horizontalAlignment": "center",
-      "fontSize": 11
+      "style": "caption"
     },
     "m_p2_s": {
       "type": "Text",
       "text": "回报率 ▾",
-      "style": "caption",
       "color": "muted",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "style": "caption"
     },
     "m_p3": {
       "type": "Card",
@@ -325,8 +332,8 @@
       "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
-        "type": "script.run",
-        "fn": "openConfigPicker"
+        "type": "popover.open",
+        "popoverId": "configPicker"
       },
       "children": [
         "m_p3_t",
@@ -337,20 +344,19 @@
     "m_p3_t": {
       "type": "Text",
       "text": "${state.m_config}",
-      "style": "caption",
       "color": "default",
       "fontWeight": "bold",
       "maxLines": 1,
       "horizontalAlignment": "center",
-      "fontSize": 11
+      "style": "caption"
     },
     "m_p3_s": {
       "type": "Text",
       "text": "方案 ▾",
-      "style": "caption",
       "color": "muted",
       "maxLines": 1,
-      "horizontalAlignment": "center"
+      "horizontalAlignment": "center",
+      "style": "caption"
     },
     "mp_root": {
       "type": "Stack",
@@ -362,14 +368,19 @@
         "mk1",
         "mk2",
         "mk3",
+        "mk_ver",
         "md",
-        "mopen_off"
+        "mopen_off",
+        "m_update_btn",
+        "m_update_status",
+        "m_open_status"
       ]
     },
     "mph": {
       "type": "Text",
       "text": "雷柏官方网页驱动 RAPOO HUB",
-      "style": "bodyStrong"
+      "style": "bodyStrong",
+      "fontSize": 13
     },
     "mk0": {
       "type": "KeyValueRow",
@@ -440,182 +451,14 @@
       "column": 3,
       "width": 0
     },
-    "pk_dpi_root": {
-      "type": "Stack",
-      "padding": "2,4,6,6",
-      "spacing": 4,
-      "children": [
-        "pk_dpi_hint",
-        "pk_dpi_list"
-      ]
-    },
-    "pk_dpi_hint": {
-      "type": "Text",
-      "text": "点击档位立即应用到鼠标",
-      "style": "caption",
-      "color": "muted",
-      "maxLines": 1
-    },
-    "pk_dpi_list": {
-      "type": "List",
-      "items": "${state.dpiOptions}",
-      "itemTemplate": "pk_dpi_row",
-      "height": 300,
-      "emptyState": {
-        "icon": "info",
-        "title": "正在读取档位…"
-      }
-    },
-    "pk_dpi_row": {
-      "type": "Card",
-      "tone": "${$item.tone}",
-      "padding": "4,10,4,10",
-      "spacing": 0,
-      "onClick": {
-        "type": "script.run",
-        "fn": "pickOption",
-        "arg": "${$item.value}"
-      },
-      "children": [
-        "pk_dpi_label",
-        "pk_dpi_sub"
-      ]
-    },
-    "pk_dpi_label": {
-      "type": "Text",
-      "text": "${$item.label}",
-      "style": "bodyStrong",
-      "fontWeight": "bold",
-      "maxLines": 1,
-      "color": "default"
-    },
-    "pk_dpi_sub": {
-      "type": "Text",
-      "text": "${$item.sub}",
-      "style": "caption",
-      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
-      "maxLines": 1
-    },
-    "pk_rate_root": {
-      "type": "Stack",
-      "padding": "2,4,6,6",
-      "spacing": 4,
-      "children": [
-        "pk_rate_hint",
-        "pk_rate_list"
-      ]
-    },
-    "pk_rate_hint": {
-      "type": "Text",
-      "text": "选择后立即写入鼠标回报率",
-      "style": "caption",
-      "color": "muted",
-      "maxLines": 1
-    },
-    "pk_rate_list": {
-      "type": "List",
-      "items": "${state.rateOptions}",
-      "itemTemplate": "pk_rate_row",
-      "height": 290,
-      "emptyState": {
-        "icon": "info",
-        "title": "正在读取回报率…"
-      }
-    },
-    "pk_rate_row": {
-      "type": "Card",
-      "tone": "${$item.tone}",
-      "padding": "4,10,4,10",
-      "spacing": 0,
-      "onClick": {
-        "type": "script.run",
-        "fn": "pickOption",
-        "arg": "${$item.value}"
-      },
-      "children": [
-        "pk_rate_label",
-        "pk_rate_sub"
-      ]
-    },
-    "pk_rate_label": {
-      "type": "Text",
-      "text": "${$item.label}",
-      "style": "bodyStrong",
-      "fontWeight": "bold",
-      "maxLines": 1,
-      "color": "default"
-    },
-    "pk_rate_sub": {
-      "type": "Text",
-      "text": "${$item.sub}",
-      "style": "caption",
-      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
-      "maxLines": 1
-    },
-    "pk_cfg_root": {
-      "type": "Stack",
-      "padding": "2,4,6,6",
-      "spacing": 4,
-      "children": [
-        "pk_cfg_hint",
-        "pk_cfg_list"
-      ]
-    },
-    "pk_cfg_hint": {
-      "type": "Text",
-      "text": "选择板载配置方案立即切换",
-      "style": "caption",
-      "color": "muted",
-      "maxLines": 1
-    },
-    "pk_cfg_list": {
-      "type": "List",
-      "items": "${state.configOptions}",
-      "itemTemplate": "pk_cfg_row",
-      "height": 150,
-      "emptyState": {
-        "icon": "info",
-        "title": "正在读取配置…"
-      }
-    },
-    "pk_cfg_row": {
-      "type": "Card",
-      "tone": "${$item.tone}",
-      "padding": "4,10,4,10",
-      "spacing": 0,
-      "onClick": {
-        "type": "script.run",
-        "fn": "pickOption",
-        "arg": "${$item.value}"
-      },
-      "children": [
-        "pk_cfg_label",
-        "pk_cfg_sub"
-      ]
-    },
-    "pk_cfg_label": {
-      "type": "Text",
-      "text": "${$item.label}",
-      "style": "bodyStrong",
-      "fontWeight": "bold",
-      "maxLines": 1,
-      "color": "default"
-    },
-    "pk_cfg_sub": {
-      "type": "Text",
-      "text": "${$item.sub}",
-      "style": "caption",
-      "color": "${$item.active == 'true' ? 'accent' : 'muted'}",
-      "maxLines": 1
-    },
     "m_p4": {
       "type": "Card",
       "tone": "subtle",
       "padding": "4,2,4,2",
       "spacing": 1,
       "onClick": {
-        "type": "script.run",
-        "fn": "openSensorPicker"
+        "type": "popover.open",
+        "popoverId": "sensorPicker"
       },
       "tooltip": "点击选择性能模式",
       "children": [
@@ -626,85 +469,1255 @@
     "m_p4_t": {
       "type": "Text",
       "text": "${state.m_sensorMode}",
-      "style": "caption",
       "color": "${state.m_sensorModeColor}",
       "fontWeight": "bold",
       "maxLines": 1,
       "horizontalAlignment": "center",
-      "fontSize": 11
+      "style": "caption"
     },
     "m_p4_s": {
       "type": "Text",
       "text": "性能 ▾",
+      "color": "muted",
+      "maxLines": 1,
+      "horizontalAlignment": "center",
+      "style": "caption"
+    },
+    "mk_ver": {
+      "type": "KeyValueRow",
+      "icon": "sparkles",
+      "label": "卡片版本",
+      "value": "v1.10.2",
+      "padding": "2,0"
+    },
+    "m_update_btn": {
+      "type": "Button",
+      "icon": "refresh",
+      "text": "立即检查更新",
+      "variant": "subtle",
+      "horizontalAlignment": "stretch",
+      "onClick": {
+        "type": "script.run",
+        "fn": "checkUpdateNow"
+      }
+    },
+    "m_update_status": {
+      "type": "Text",
+      "text": "${state._updateText}",
+      "style": "caption",
+      "color": "muted",
+      "horizontalAlignment": "center",
+      "when": "${state._updateText != ''}"
+    },
+    "pk_rate_root": {
+      "type": "Stack",
+      "padding": "4,8,8,8",
+      "spacing": 5,
+      "children": [
+        "pk_rate_r0",
+        "pk_rate_r1",
+        "pk_rate_r2",
+        "pk_rate_r3"
+      ]
+    },
+    "pk_rate_b0": {
+      "type": "Card",
+      "tone": "${state.m_rate == '125' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "8"
+        }
+      ],
+      "children": [
+        "pk_rate_b0_t"
+      ],
+      "column": 0,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b0_t": {
+      "type": "Text",
+      "text": "125 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_b1": {
+      "type": "Card",
+      "tone": "${state.m_rate == '250' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "4"
+        }
+      ],
+      "children": [
+        "pk_rate_b1_t"
+      ],
+      "column": 1,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b1_t": {
+      "type": "Text",
+      "text": "250 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_r0": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 6,
+      "children": [
+        "pk_rate_b0",
+        "pk_rate_b1"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b2": {
+      "type": "Card",
+      "tone": "${state.m_rate == '500' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "2"
+        }
+      ],
+      "children": [
+        "pk_rate_b2_t"
+      ],
+      "column": 0,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b2_t": {
+      "type": "Text",
+      "text": "500 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_b3": {
+      "type": "Card",
+      "tone": "${state.m_rate == '1000' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "1"
+        }
+      ],
+      "children": [
+        "pk_rate_b3_t"
+      ],
+      "column": 1,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b3_t": {
+      "type": "Text",
+      "text": "1000 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_r1": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 6,
+      "children": [
+        "pk_rate_b2",
+        "pk_rate_b3"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b4": {
+      "type": "Card",
+      "tone": "${state.m_rate == '2000' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "132"
+        }
+      ],
+      "children": [
+        "pk_rate_b4_t"
+      ],
+      "column": 0,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b4_t": {
+      "type": "Text",
+      "text": "2000 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_b5": {
+      "type": "Card",
+      "tone": "${state.m_rate == '4000' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "130"
+        }
+      ],
+      "children": [
+        "pk_rate_b5_t"
+      ],
+      "column": 1,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b5_t": {
+      "type": "Text",
+      "text": "4000 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_r2": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 6,
+      "children": [
+        "pk_rate_b4",
+        "pk_rate_b5"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b6": {
+      "type": "Card",
+      "tone": "${state.m_rate == '8000' ? 'accent' : 'subtle'}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "ratePicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setRateValue",
+          "arg": "129"
+        }
+      ],
+      "children": [
+        "pk_rate_b6_t"
+      ],
+      "column": 0,
+      "horizontalAlignment": "stretch"
+    },
+    "pk_rate_b6_t": {
+      "type": "Text",
+      "text": "8000 Hz",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "maxLines": 1,
+      "fontSize": 13.5
+    },
+    "pk_rate_r3": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 6,
+      "children": [
+        "pk_rate_b6"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_cfg_root": {
+      "type": "Stack",
+      "padding": "6,8,8,8",
+      "spacing": 6,
+      "children": [
+        "pk_cfg_c0",
+        "pk_cfg_c1",
+        "pk_cfg_c2",
+        "pk_cfg_c3",
+        "pk_cfg_c4",
+        "pk_cfg_c5",
+        "pk_cfg_c6",
+        "pk_cfg_c7",
+        "pk_cfg_empty"
+      ],
+      "verticalAlignment": "top"
+    },
+    "pk_cfg_c0": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 0 && state.configOptions[0].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 0}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[0].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c0_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c0_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c0_l",
+        "pk_cfg_c0_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c0_l": {
+      "type": "Text",
+      "text": "${state.configOptions[0].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c0_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 0 && state.configOptions[0].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c1": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 1 && state.configOptions[1].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 1}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[1].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c1_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c1_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c1_l",
+        "pk_cfg_c1_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c1_l": {
+      "type": "Text",
+      "text": "${state.configOptions[1].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c1_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 1 && state.configOptions[1].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c2": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 2 && state.configOptions[2].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 2}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[2].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c2_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c2_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c2_l",
+        "pk_cfg_c2_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c2_l": {
+      "type": "Text",
+      "text": "${state.configOptions[2].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c2_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 2 && state.configOptions[2].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c3": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 3 && state.configOptions[3].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 3}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[3].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c3_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c3_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c3_l",
+        "pk_cfg_c3_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c3_l": {
+      "type": "Text",
+      "text": "${state.configOptions[3].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c3_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 3 && state.configOptions[3].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c4": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 4 && state.configOptions[4].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 4}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[4].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c4_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c4_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c4_l",
+        "pk_cfg_c4_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c4_l": {
+      "type": "Text",
+      "text": "${state.configOptions[4].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c4_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 4 && state.configOptions[4].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c5": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 5 && state.configOptions[5].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 5}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[5].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c5_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c5_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c5_l",
+        "pk_cfg_c5_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c5_l": {
+      "type": "Text",
+      "text": "${state.configOptions[5].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c5_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 5 && state.configOptions[5].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c6": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 6 && state.configOptions[6].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 6}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[6].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c6_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c6_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c6_l",
+        "pk_cfg_c6_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c6_l": {
+      "type": "Text",
+      "text": "${state.configOptions[6].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c6_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 6 && state.configOptions[6].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_c7": {
+      "type": "Card",
+      "tone": "${state.configOptions.length > 7 && state.configOptions[7].label == state.m_config ? 'accent' : 'subtle'}",
+      "padding": "6,12,6,12",
+      "spacing": 0,
+      "when": "${state.configOptions.length > 7}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "configPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setConfigValue",
+          "arg": "${state.configOptions[7].value}"
+        }
+      ],
+      "children": [
+        "pk_cfg_c7_g"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c7_g": {
+      "type": "Grid",
+      "columns": "*,Auto",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_cfg_c7_l",
+        "pk_cfg_c7_s"
+      ],
+      "verticalAlignment": "center"
+    },
+    "pk_cfg_c7_l": {
+      "type": "Text",
+      "text": "${state.configOptions[7].label}",
+      "fontWeight": "bold",
+      "maxLines": 1,
+      "column": 0,
+      "verticalAlignment": "center",
+      "style": "bodyStrong"
+    },
+    "pk_cfg_c7_s": {
+      "type": "Text",
+      "text": "${state.configOptions.length > 7 && state.configOptions[7].label == state.m_config ? '✓ 当前' : ''}",
+      "color": "accent",
+      "maxLines": 1,
+      "column": 1,
+      "fontWeight": "normal",
+      "verticalAlignment": "center",
+      "style": "body"
+    },
+    "pk_cfg_empty": {
+      "type": "Text",
+      "text": "正在读取配置…",
+      "style": "caption",
+      "color": "muted",
+      "when": "${state.configOptions.length == 0}",
+      "horizontalAlignment": "center",
+      "fontSize": 12
+    },
+    "m_open_status": {
+      "type": "Text",
+      "text": "点击横幅图片可打开官方驱动",
       "style": "caption",
       "color": "muted",
       "maxLines": 1,
       "horizontalAlignment": "center"
     },
+    "pk_dpi_root": {
+      "type": "Stack",
+      "padding": "8,10,10,10",
+      "spacing": 7,
+      "children": [
+        "pk_dpi_empty",
+        "pk_dpi_r0",
+        "pk_dpi_r1",
+        "pk_dpi_r2",
+        "pk_dpi_r3"
+      ]
+    },
+    "pk_dpi_empty": {
+      "type": "Text",
+      "text": "正在读取档位…",
+      "style": "body",
+      "color": "muted",
+      "when": "${state.dpiOptions.length == 0}",
+      "horizontalAlignment": "center"
+    },
+    "pk_dpi_g0": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 0 && state.dpiOptions[0].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 0}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[0].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g0_t"
+      ],
+      "column": 0
+    },
+    "pk_dpi_g0_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 0 ? state.dpiOptions[0].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_g1": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 1 && state.dpiOptions[1].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 1}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[1].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g1_t"
+      ],
+      "column": 1
+    },
+    "pk_dpi_g1_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 1 ? state.dpiOptions[1].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_r0": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_dpi_g0",
+        "pk_dpi_g1"
+      ]
+    },
+    "pk_dpi_g2": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 2 && state.dpiOptions[2].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 2}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[2].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g2_t"
+      ],
+      "column": 0
+    },
+    "pk_dpi_g2_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 2 ? state.dpiOptions[2].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_g3": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 3 && state.dpiOptions[3].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 3}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[3].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g3_t"
+      ],
+      "column": 1
+    },
+    "pk_dpi_g3_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 3 ? state.dpiOptions[3].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_r1": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_dpi_g2",
+        "pk_dpi_g3"
+      ]
+    },
+    "pk_dpi_g4": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 4 && state.dpiOptions[4].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 4}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[4].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g4_t"
+      ],
+      "column": 0
+    },
+    "pk_dpi_g4_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 4 ? state.dpiOptions[4].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_g5": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 5 && state.dpiOptions[5].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 5}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[5].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g5_t"
+      ],
+      "column": 1
+    },
+    "pk_dpi_g5_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 5 ? state.dpiOptions[5].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_r2": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_dpi_g4",
+        "pk_dpi_g5"
+      ]
+    },
+    "pk_dpi_g6": {
+      "type": "Card",
+      "tone": "${state.dpiOptions.length > 6 && state.dpiOptions[6].label == state.m_dpi + ' DPI' ? 'accent' : 'subtle'}",
+      "padding": "8,4,8,4",
+      "spacing": 0,
+      "when": "${state.dpiOptions.length > 6}",
+      "onClick": [
+        {
+          "type": "popover.close",
+          "popoverId": "dpiPicker"
+        },
+        {
+          "type": "script.run",
+          "fn": "setDpiValue",
+          "arg": "${state.dpiOptions[6].value}"
+        }
+      ],
+      "children": [
+        "pk_dpi_g6_t"
+      ],
+      "column": 0
+    },
+    "pk_dpi_g6_t": {
+      "type": "Text",
+      "text": "${state.dpiOptions.length > 6 ? state.dpiOptions[6].label.replace(' DPI', '') : ''}",
+      "style": "subtitle",
+      "fontWeight": "bold",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_dpi_r3": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_dpi_g6"
+      ]
+    },
     "pk_perf_root": {
       "type": "Stack",
-      "padding": "4,8,8,8",
-      "spacing": 6,
+      "padding": "8,10,10,10",
+      "spacing": 7,
       "children": [
         "pk_perf_hint",
-        "pk_perf_list"
+        "pk_perf_r0",
+        "pk_perf_r1",
+        "pk_perf_r2"
       ]
     },
     "pk_perf_hint": {
       "type": "Text",
-      "text": "不同回报率支持的模式范围不同",
+      "text": "灰色项为当前回报率暂不支持",
       "style": "caption",
       "color": "muted",
-      "maxLines": 1
+      "maxLines": 1,
+      "horizontalAlignment": "center"
     },
-    "pk_perf_list": {
-      "type": "List",
-      "items": "${state.sensorOptions}",
-      "itemTemplate": "pk_perf_row",
-      "emptyState": {
-        "icon": "info",
-        "title": "正在加载…"
-      }
-    },
-    "pk_perf_row": {
+    "pk_perf_g0": {
       "type": "Card",
-      "tone": "${$item.tone}",
-      "padding": "6,10,6,10",
+      "tone": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? (state.m_sensorModeVal == '5' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "🚀 狂暴性能模式",
       "onClick": {
         "type": "script.run",
-        "fn": "pickOption",
-        "arg": "${$item.value}"
+        "fn": "pickSensorGrid",
+        "arg": "5"
       },
       "children": [
-        "pk_perf_inner"
-      ]
-    },
-    "pk_perf_label": {
-      "type": "Text",
-      "text": "${$item.label}",
-      "style": "body",
-      "fontWeight": "bold",
-      "color": "${$item.labelColor}",
-      "maxLines": 1,
+        "pk_perf_g0_t"
+      ],
       "column": 0
     },
-    "pk_perf_inner": {
-      "type": "Grid",
-      "columns": "*,Auto",
-      "rows": "Auto",
-      "spacing": 6,
-      "children": [
-        "pk_perf_label",
-        "pk_perf_badge"
-      ]
-    },
-    "pk_perf_badge": {
+    "pk_perf_g0_t": {
       "type": "Text",
-      "text": "${$item.sub}",
-      "style": "caption",
-      "color": "${$item.active == 'true' ? 'accent' : ($item.enabled == 'true' ? 'muted' : 'warning')}",
-      "maxLines": 1,
+      "text": "🚀 狂暴",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_g1": {
+      "type": "Card",
+      "tone": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? (state.m_sensorModeVal == '4' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "⚡ 竞技性能模式",
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickSensorGrid",
+        "arg": "4"
+      },
+      "children": [
+        "pk_perf_g1_t"
+      ],
       "column": 1
+    },
+    "pk_perf_g1_t": {
+      "type": "Text",
+      "text": "⚡ 竞技",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_r0": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_perf_g0",
+        "pk_perf_g1"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_perf_g2": {
+      "type": "Card",
+      "tone": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? (state.m_sensorModeVal == '3' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "🔥 超核性能模式",
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickSensorGrid",
+        "arg": "3"
+      },
+      "children": [
+        "pk_perf_g2_t"
+      ],
+      "column": 0
+    },
+    "pk_perf_g2_t": {
+      "type": "Text",
+      "text": "🔥 超核",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '4000' || state.m_rate == '8000' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_g3": {
+      "type": "Card",
+      "tone": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '500' ? (state.m_sensorModeVal == '2' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '500' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "🎮 火力性能模式",
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickSensorGrid",
+        "arg": "2"
+      },
+      "children": [
+        "pk_perf_g3_t"
+      ],
+      "column": 1
+    },
+    "pk_perf_g3_t": {
+      "type": "Text",
+      "text": "🎮 火力",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '1000' || state.m_rate == '2000' || state.m_rate == '500' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_r1": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_perf_g2",
+        "pk_perf_g3"
+      ],
+      "horizontalAlignment": "stretch"
+    },
+    "pk_perf_g4": {
+      "type": "Card",
+      "tone": "${state.m_rate == '1000' || state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? (state.m_sensorModeVal == '1' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '1000' || state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "⚖️ 均衡性能模式",
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickSensorGrid",
+        "arg": "1"
+      },
+      "children": [
+        "pk_perf_g4_t"
+      ],
+      "column": 0
+    },
+    "pk_perf_g4_t": {
+      "type": "Text",
+      "text": "⚖️ 均衡",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '1000' || state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_g5": {
+      "type": "Card",
+      "tone": "${state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? (state.m_sensorModeVal == '0' ? 'accent' : 'subtle') : 'default'}",
+      "opacity": "${state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? 1 : 0.42}",
+      "padding": "10,8,10,8",
+      "spacing": 0,
+      "horizontalAlignment": "stretch",
+      "tooltip": "🍃 节能性能模式",
+      "onClick": {
+        "type": "script.run",
+        "fn": "pickSensorGrid",
+        "arg": "0"
+      },
+      "children": [
+        "pk_perf_g5_t"
+      ],
+      "column": 1
+    },
+    "pk_perf_g5_t": {
+      "type": "Text",
+      "text": "🍃 节能",
+      "style": "bodyStrong",
+      "fontWeight": "bold",
+      "color": "${state.m_rate == '500' || state.m_rate == '250' || state.m_rate == '125' ? 'default' : 'muted'}",
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "maxLines": 1
+    },
+    "pk_perf_r2": {
+      "type": "Grid",
+      "columns": "*,*",
+      "rows": "Auto",
+      "spacing": 8,
+      "children": [
+        "pk_perf_g4",
+        "pk_perf_g5"
+      ],
+      "horizontalAlignment": "stretch"
     }
   },
   "minAppVersion": "1.6.3",
@@ -733,6 +1746,13 @@
           ]
         }
       ]
+    },
+    {
+      "key": "autoUpdate",
+      "type": "toggle",
+      "label": "自动检查并更新到最新版本",
+      "default": true,
+      "description": "每天自动检测 GitHub 最新 Release，发现新版本时自动更新读取器与卡片模板（关闭后可手动检查）"
     }
   ],
   "script": {
@@ -747,7 +1767,7 @@
       "arguments": [
         "--poll"
       ],
-      "intervalMs": 2500,
+      "intervalMs": 3500,
       "stateMap": {
         "m_online": "m_online",
         "m_model": "m_model",
@@ -768,10 +1788,10 @@
         "m_mode": "m_mode",
         "m_summary": "m_summary",
         "m_updated": "m_updated",
-        "m_optJson": "m_optJson",
         "m_sensorMode": "m_sensorMode",
         "m_sensorModeVal": "m_sensorModeVal",
-        "m_sensorModeColor": "m_sensorModeColor"
+        "m_sensorModeColor": "m_sensorModeColor",
+        "m_cfgIdx": "m_cfgIdx"
       }
     }
   ]

@@ -1,14 +1,7 @@
-// 雷柏鼠标 DeskBox 卡片（v1.10.0）：
-// - 原生 command source 定时运行 --poll 刷新鼠标状态与预取的 DPI/回报率/配置列表。
-// - 点击磁贴立即弹出本地缓存列表；点选后立即更新界面，后台异步写入硬件。
-
-const FIELDS = [
-  "m_online", "m_model", "m_img", "m_conn", "m_connText", "m_connIcon",
-  "m_connTone", "m_connColor", "m_battery", "m_batColor", "m_charging",
-  "m_dpi", "m_dpiColor", "m_rate", "m_rateColor", "m_config", "m_mode",
-  "m_sensorMode", "m_sensorModeVal", "m_sensorModeColor",
-  "m_summary", "m_updated"
-];
+// 雷柏鼠标 DeskBox 卡片（v1.10.2 顺滑版）
+// - 列表全部用紧凑单行布局（数值在左、说明/勾选在右），7 个档位一屏完整放下，无滚动裁切。
+// - 状态刷新只改字符串字段，不重复重建列表数组，避免全卡片重绘卡顿。
+// - 每天自动检查 GitHub 最新版本并在后台静默更新。
 
 const PICKER_META = {
   dpi: { popoverId: "dpiPicker", setArg: "--set-dpi", title: "DPI" },
@@ -19,17 +12,15 @@ const PICKER_META = {
 
 const RR_HZ_BY_VAL = { "8": 125, "4": 250, "2": 500, "1": 1000, "132": 2000, "130": 4000, "129": 8000 };
 
-// 官方性能模式定义（value 与寄存器 0~5 一致）
 const SENSOR_MODES = [
-  { value: "5", short: "狂暴", title: "狂暴竞技模式", icon: "🚀", desc: "≥20K 引擎速率 · 疾速扫描", color: "danger" },
-  { value: "4", short: "竞技", title: "竞技超核模式", icon: "⚡", desc: "≥13K FPS 引擎扫描 · 全速竞技", color: "warning" },
-  { value: "3", short: "超核", title: "超核模式", icon: "🔥", desc: "超核电竞 · 微秒响应", color: "warning" },
-  { value: "2", short: "火力", title: "火力模式", icon: "🎮", desc: "High Performance · 电竞游戏", color: "accent" },
-  { value: "1", short: "均衡", title: "均衡模式", icon: "⚖️", desc: "Low Power · 游戏娱乐均衡省电", color: "success" },
-  { value: "0", short: "节能", title: "办公节能模式", icon: "🍃", desc: "Office · 最低功耗长效续航", color: "emerald" }
+  { value: "5", short: "狂暴", label: "🚀 狂暴竞技模式", color: "danger" },
+  { value: "4", short: "竞技", label: "⚡ 竞技超核模式", color: "warning" },
+  { value: "3", short: "超核", label: "🔥 超核模式", color: "warning" },
+  { value: "2", short: "火力", label: "🎮 火力模式", color: "accent" },
+  { value: "1", short: "均衡", label: "⚖️ 均衡模式", color: "success" },
+  { value: "0", short: "节能", label: "🍃 办公节能模式", color: "emerald" }
 ];
 
-// 各回报率（Hz）允许的 sensorMode 值（与官方 A_HUB 一致）
 const RR_ALLOWED_BY_HZ = {
   "125": [1, 0], "250": [1, 0], "500": [2, 1, 0], "1000": [5, 4, 3, 2, 1],
   "2000": [5, 4, 3, 2], "4000": [5, 4, 3], "8000": [5, 4, 3]
@@ -40,108 +31,41 @@ function getProbePath(ctx) {
   return String(ctx.settings.probePath || "").trim();
 }
 
-function markActive(list, isActive) {
-  return (list || []).map(function (it) {
-    const on = isActive(it);
-    const baseSub = String(it.baseSub || String(it.sub || "").replace(" · 当前", "").replace("✓ 当前使用", ""));
-    const next = {};
-    for (const k in it) next[k] = it[k];
-    next.baseSub = baseSub;
-    next.active = on ? "true" : "false";
-    next.tone = on ? "accent" : "subtle";
-    next.sub = on ? "✓ 当前使用" : baseSub;
-    return next;
+// 把后端原始列表规整成精简单项（只保留 value / label / shortSub 三个短字段）
+function buildCompactList(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(function (it) {
+    let raw = String(it.sub || it.baseSub || "").replace(" · 当前", "").replace("✓ 当前使用", "");
+    if (raw.length > 5) raw = raw.slice(0, 5);
+    return { value: String(it.value), label: String(it.label || ""), shortSub: raw };
   });
 }
 
-function buildSensorOptions(ctx) {
-  const curVal = String(ctx.state.m_sensorModeVal || "2");
-  const curRate = String(ctx.state.m_rate || "1000");
-  const allowed = RR_ALLOWED_BY_HZ[curRate] || RR_ALLOWED_BY_HZ["1000"];
+function buildSensorRows(curModeVal, curRateHz) {
+  const allowed = RR_ALLOWED_BY_HZ[String(curRateHz)] || RR_ALLOWED_BY_HZ["1000"];
   return SENSOR_MODES.map(function (m) {
-    const on = String(m.value) === curVal;
+    const on = String(m.value) === String(curModeVal);
     const ok = allowed.indexOf(Number(m.value)) >= 0;
-    const next = {
+    return {
       value: m.value,
-      label: m.icon + " " + m.title,
-      desc: m.desc,
-      active: on ? "true" : "false",
-      enabled: ok ? "true" : "false",
+      label: m.label,
+      sub: on ? "✓ 当前" : (ok ? "可选" : "需调回报率"),
       tone: on ? "accent" : (ok ? "subtle" : "default"),
       labelColor: ok ? "default" : "muted",
-      sub: on ? "✓ 当前" : (ok ? "可选" : "需调回报率")
+      subColor: on ? "accent" : (ok ? "muted" : "warning"),
+      enabled: ok ? "true" : "false"
     };
-    return next;
   });
 }
 
-function syncComputedFromCache(ctx) {
-  ctx.state.dpiOptions = markActive(Array.isArray(ctx.state.dpiOptions) ? ctx.state.dpiOptions : [], function (it) {
-    return String(it.label || "") === String(ctx.state.m_dpi || "") + " DPI";
-  });
-  ctx.state.rateOptions = markActive(Array.isArray(ctx.state.rateOptions) ? ctx.state.rateOptions : [], function (it) {
-    return String(it.label || "") === String(ctx.state.m_rate || "") + " Hz";
-  });
-  ctx.state.configOptions = markActive(Array.isArray(ctx.state.configOptions) ? ctx.state.configOptions : [], function (it) {
-    return String(it.label || "") === String(ctx.state.m_config || "");
-  });
-  ctx.state.sensorOptions = buildSensorOptions(ctx);
-}
-
-function saveOptionsToCache(ctx, opts) {
-  if (!opts || typeof opts !== "object") return;
-  if (Array.isArray(opts.dpis)) ctx.state.dpiOptions = opts.dpis;
-  if (Array.isArray(opts.rates)) ctx.state.rateOptions = opts.rates;
-  if (Array.isArray(opts.cfgs)) ctx.state.configOptions = opts.cfgs;
-  syncComputedFromCache(ctx);
-}
-
-function applyPayload(ctx, text) {
-  if (!text) return false;
-  let d;
-  try {
-    d = JSON.parse(text);
-  } catch (e) {
-    return false;
+function refreshLists(ctx, rawDpi, rawRate, rawCfg) {
+  if (Array.isArray(rawDpi)) {
+    ctx.state.dpiOptions = buildCompactList(rawDpi);
   }
-  if (!d || typeof d !== "object") return false;
-  const optPending = Number(ctx.state._optimisticAt || 0) > 0 && Date.now() - Number(ctx.state._optimisticAt || 0) < 1200;
-  for (const k of FIELDS) {
-    if (d[k] !== undefined && d[k] !== null) {
-      if (optPending && (k === "m_dpi" || k === "m_rate" || k === "m_config" || k === "m_sensorMode" || k === "m_sensorModeVal" || k === "m_summary")) continue;
-      ctx.state[k] = String(d[k]);
-    }
+  if (Array.isArray(rawCfg)) {
+    ctx.state.configOptions = buildCompactList(rawCfg);
   }
-  // 若本次返回附带新的性能模式但前端仍在乐观保护期，不覆盖
-  if (d.options) saveOptionsToCache(ctx, d.options);
-  else syncComputedFromCache(ctx);
-  return true;
 }
-
-function parseLastJson(res) {
-  if (!res) return null;
-  const raw = res.text || res.stdout || (res.data && res.data.stdout) || "";
-  const lines = String(raw).split(/\r?\n/);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const s = lines[i].trim();
-    if (!s || s[0] !== "{") continue;
-    try { return JSON.parse(s); } catch (e) {}
-  }
-  return null;
-}
-
-function openPicker(ctx, kind) {
-  const meta = PICKER_META[kind];
-  if (!meta) return;
-  ctx.state._pickerKind = kind;
-  syncComputedFromCache(ctx);
-  ctx.dispatch({ type: "popover.open", popoverId: meta.popoverId });
-}
-
-export function openDpiPicker(ctx) { openPicker(ctx, "dpi"); }
-export function openRatePicker(ctx) { openPicker(ctx, "rate"); }
-export function openConfigPicker(ctx) { openPicker(ctx, "cfg"); }
-export function openSensorPicker(ctx) { openPicker(ctx, "perf"); }
 
 function applyOptimistic(ctx, kind, value) {
   if (kind === "dpi") {
@@ -165,117 +89,191 @@ function applyOptimistic(ctx, kind, value) {
   } else if (kind === "perf") {
     for (const m of SENSOR_MODES) {
       if (String(m.value) === String(value)) {
-        ctx.state.m_sensorMode = m.icon + m.short;
+        ctx.state.m_sensorMode = m.label.split(" ")[0] + m.short;
         ctx.state.m_sensorModeVal = m.value;
         ctx.state.m_sensorModeColor = m.color;
         break;
       }
     }
   }
-  syncComputedFromCache(ctx);
 }
 
-export function pickOption(ctx) {
-  if (!ctx || !ctx.state) return;
-  const ev = ctx.event || {};
-  const value = String(ev.arg !== undefined && ev.arg !== null ? ev.arg : "").trim();
-  const kind = String(ctx.state._pickerKind || "dpi");
-  const meta = PICKER_META[kind] || PICKER_META.dpi;
-
-  ctx.dispatch({ type: "popover.close", popoverId: meta.popoverId });
+function runSetCommand(ctx, kind, setArg, value) {
+  value = String(value !== undefined && value !== null ? value : "").trim();
   if (!value || value === "undefined" || value === "null") return;
   if (String(ctx.state._actionBusy || "") === "true") return;
 
-  // 性能模式不支持当前回报率时给出提示而不写入
   if (kind === "perf") {
-    const curRate = String(ctx.state.m_rate || "1000");
-    const allowed = RR_ALLOWED_BY_HZ[curRate] || [2, 1];
-    if (allowed.indexOf(Number(value)) < 0) {
-      ctx.state.m_summary = "当前回报率不支持该性能模式";
-      return;
-    }
+    const allowed = RR_ALLOWED_BY_HZ[String(ctx.state.m_rate || "1000")] || [2, 1];
+    if (allowed.indexOf(Number(value)) < 0) return;
   }
-
   const exe = getProbePath(ctx);
-  if (!exe) {
-    ctx.state.m_summary = "请先在设置中选择 rapoo-probe.exe 路径";
-    return;
-  }
+  if (!exe) return;
 
   ctx.state._actionBusy = "true";
   ctx.state._optimisticAt = String(Date.now());
-  ctx.state.m_summary = meta.title + "正在应用…";
   applyOptimistic(ctx, kind, value);
 
   ctx.dispatch({
     type: "command.run",
-    id: "mouseAction",
     jobKey: "rapooAction",
     executable: exe,
-    arguments: [meta.setArg, value],
+    arguments: [setArg, value],
     longRunning: false,
-    timeoutMs: 10000,
+    timeoutMs: 8000,
     onComplete: "onRapooActionComplete"
   });
 }
+
+export function setDpiValue(ctx) { runSetCommand(ctx, "dpi", "--set-dpi", ctx && ctx.event && ctx.event.arg); }
+export function setRateValue(ctx) { runSetCommand(ctx, "rate", "--set-rate", ctx && ctx.event && ctx.event.arg); }
+export function setConfigValue(ctx) { runSetCommand(ctx, "cfg", "--set-config", ctx && ctx.event && ctx.event.arg); }
+export function setSensorValue(ctx) { runSetCommand(ctx, "perf", "--set-sensor-mode", ctx && ctx.event && ctx.event.arg); }
 
 export function onInit(ctx) {
   if (!Array.isArray(ctx.state.dpiOptions)) ctx.state.dpiOptions = [];
   if (!Array.isArray(ctx.state.rateOptions)) ctx.state.rateOptions = [];
   if (!Array.isArray(ctx.state.configOptions)) ctx.state.configOptions = [];
   if (!Array.isArray(ctx.state.sensorOptions)) ctx.state.sensorOptions = [];
-  syncComputedFromCache(ctx);
-  ctx.state._pickerKind = "dpi";
+  ctx.state._lastUpdateCheck = ctx.state._lastUpdateCheck || "0";
+  ctx.state._updateText = ctx.state._updateText || "";
 }
 
 export function onSourceData(ctx, sourceId, rawText) {
-  if (sourceId !== "rapooPoll") return;
-  if (rawText) {
-    try {
-      const d = JSON.parse(rawText);
-      if (d && d.options) saveOptionsToCache(ctx, d.options);
-    } catch (e) {}
-  }
-  syncComputedFromCache(ctx);
+  if (sourceId !== "rapooPoll" || !rawText) return;
+  // 仅更新勾选与数值字符串，绝不重建选项列表数组，避免轮询导致界面卡顿
 }
 
 export function onRapooActionComplete(ctx, res) {
   ctx.state._actionBusy = "false";
   ctx.state._optimisticAt = "0";
-  if (!res) return;
-  if (!res.cancelled && res.ok === false) {
-    ctx.state.m_summary = "修改失败：" + String(res.error || "命令执行失败").slice(0, 40);
-    return;
+  if (!res || res.cancelled) return;
+  const raw = res.text || res.stdout || (res.data && res.data.stdout) || "";
+  const lines = String(raw).split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const s = lines[i].trim();
+    if (!s || s[0] !== "{") continue;
+    try {
+      const d = JSON.parse(s);
+      const fields = [
+        "m_dpi", "m_dpiColor", "m_rate", "m_rateColor", "m_config",
+        "m_sensorMode", "m_sensorModeVal", "m_sensorModeColor", "m_summary", "m_battery"
+      ];
+      for (const k of fields) {
+        if (d[k] !== undefined && d[k] !== null) ctx.state[k] = String(d[k]);
+      }
+      if (d.m_summary && (d.m_summary.indexOf("操作失败") >= 0 || d.m_summary.indexOf("不支持") >= 0)) {
+        ctx.state.m_summary = d.m_summary.replace("操作失败: ", "修改失败：");
+      }
+      break;
+    } catch (e) {}
   }
-  if (res.cancelled) return;
-  const d = parseLastJson(res);
-  if (d) {
-    if (d.m_summary && d.m_summary.indexOf("操作失败") === 0) {
-      ctx.state.m_summary = d.m_summary;
-    }
-    applyPayload(ctx, JSON.stringify(d));
-    // 若后端返回操作失败（如模式不受支持），显示错误信息并刷新性能模式列表
-    if (d.m_summary && (d.m_summary.indexOf("操作失败") === 0 || d.m_summary.indexOf("不支持") >= 0)) {
-      ctx.state.m_summary = d.m_summary.replace("操作失败: ", "修改失败：");
-    }
-  } else {
-    ctx.state.m_summary = ctx.state.m_dpi + " DPI · " + ctx.state.m_rate + "Hz · " + ctx.state.m_config;
-  }
-  syncComputedFromCache(ctx);
 }
 
 export function onTick(ctx, nowMs) {
-  const rawOpt = ctx.state.m_optJson;
-  if (rawOpt && rawOpt !== ctx.state._optHandled) {
+  // 仅在首次没有选项缓存、或鼠标切换了配置槽位时，拉取一次选项列表（平时轮询只刷新轻量数值）
+  const cfgIdx = String(ctx.state.m_cfgIdx || "0");
+  const hasList = Array.isArray(ctx.state.dpiOptions) && ctx.state.dpiOptions.length > 0
+    && Array.isArray(ctx.state.configOptions) && ctx.state.configOptions.length > 0;
+  if (ctx.state._optCfgIdx === undefined) ctx.state._optCfgIdx = "";
+  if (ctx.state._fetchingOpts !== "true" && (!hasList || ctx.state._optCfgIdx !== cfgIdx) && nowMs - Number(ctx.state._optLastTry || 0) > 8000) {
+    const exe0 = getProbePath(ctx);
+    if (exe0) {
+      ctx.state._optLastTry = String(nowMs);
+      ctx.state._fetchingOpts = "true";
+      ctx.state._optCfgIdx = cfgIdx;
+      ctx.dispatch({
+        type: "command.run",
+        jobKey: "rapooFetchOpts",
+        executable: exe0,
+        arguments: ["--options"],
+        longRunning: false,
+        timeoutMs: 10000,
+        onComplete: "onFetchOptsComplete"
+      });
+    }
+  }
+
+  // 自动检查 GitHub 新版本（每天一次，由后台命令静默检查并更新）
+  const exe = getProbePath(ctx);
+  const lastChk = Number(ctx.state._lastUpdateCheck || 0);
+  const autoEnabled = !ctx.settings || (ctx.settings.autoUpdate !== false && ctx.settings.autoUpdate !== "false");
+  if (exe && autoEnabled && nowMs - lastChk > 86400000 && ctx.state._checkingUpdate !== "true") {
+    ctx.state._lastUpdateCheck = String(nowMs);
+    ctx.state._checkingUpdate = "true";
+    ctx.dispatch({
+      type: "command.run",
+      jobKey: "rapooAutoUpdate",
+      executable: exe,
+      arguments: ["--auto-update"],
+      longRunning: false,
+      timeoutMs: 60000,
+      onComplete: "onAutoUpdateComplete"
+    });
+  }
+}
+
+export function checkUpdateNow(ctx) {
+  const exe = getProbePath(ctx);
+  if (!exe || ctx.state._checkingUpdate === "true") return;
+  ctx.state._checkingUpdate = "true";
+  ctx.state._updateText = "正在检查最新版本…";
+  ctx.dispatch({
+    type: "command.run",
+    jobKey: "rapooAutoUpdate",
+    executable: exe,
+    arguments: ["--auto-update", "--force-update"],
+    longRunning: false,
+    timeoutMs: 60000,
+    onComplete: "onAutoUpdateComplete"
+  });
+}
+
+export function onFetchOptsComplete(ctx, res) {
+  ctx.state._fetchingOpts = "false";
+  if (!res || res.cancelled) return;
+  const raw = res.text || (res.data && res.data.stdout) || "";
+  const lines = String(raw).split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const s = lines[i].trim();
+    if (!s || s[0] !== "{") continue;
     try {
-      const opts = JSON.parse(rawOpt);
-      saveOptionsToCache(ctx, opts);
-      ctx.state._optHandled = String(rawOpt);
+      const d = JSON.parse(s);
+      if (d && d.options) {
+        refreshLists(ctx, d.options.dpis, null, d.options.cfgs);
+        break;
+      }
     } catch (e) {}
   }
-  const sig = String(ctx.state.m_dpi) + "|" + String(ctx.state.m_rate) + "|" + String(ctx.state.m_config) + "|" + String(ctx.state.m_sensorModeVal);
-  if (sig !== ctx.state._lastHlSig) {
-    ctx.state._lastHlSig = sig;
-    syncComputedFromCache(ctx);
-  }
+}
+
+export function onAutoUpdateComplete(ctx, res) {
+  ctx.state._checkingUpdate = "false";
+  if (!res || res.cancelled) return;
+  const raw = res.text || (res.data && res.data.stdout) || "";
+  const line = String(raw).trim().split(/\r?\n/).pop();
+  if (!line) return;
+  try {
+    const d = JSON.parse(line);
+    if (d) {
+      if (d.updated) {
+        ctx.state._updateText = "已更新至 v" + String(d.latest || "") + "，正在重启…";
+      } else if (d.ok === false) {
+        ctx.state._updateText = "检查失败：" + String(d.message || "");
+      } else {
+        ctx.state._updateText = "当前已是最新版本 v" + String(d.current || "");
+      }
+    }
+  } catch (e) {}
+}
+
+
+export function pickSensorGrid(ctx) {
+  if (!ctx || !ctx.state) return;
+  ctx.dispatch({ type: "popover.close", popoverId: "sensorPicker" });
+  const value = ctx.event && ctx.event.arg !== undefined ? ctx.event.arg : "";
+  if (!value) return;
+  const allowed = RR_ALLOWED_BY_HZ[String(ctx.state.m_rate || "1000")] || [2, 1];
+  if (allowed.indexOf(Number(value)) < 0) return; // disabled mode: just close, do not write
+  runSetCommand(ctx, "perf", "--set-sensor-mode", value);
 }

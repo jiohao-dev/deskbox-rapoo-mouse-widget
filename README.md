@@ -21,11 +21,19 @@
   - `🎮火力` — 火力模式（High Performance，电竞游戏）
   - `⚖️均衡` — 均衡模式（Low Power，均衡省电）
   - `🍃节能` — 办公节能模式（Office，最低功耗长效续航）
-  - 遵循雷柏官方规则：性能模式按配置和回报率独立保存，不同回报率允许的模式范围不同（如 8000Hz 仅支持超核及以上，125/250Hz 仅支持均衡/节能），列表会自动高亮可用项并标注限制原因。
-- **点击磁贴弹出列表选择参数（秒开 + 即时反馈）**：
-  - 选项列表由后台轮询提前预读并缓存在卡片中，点击 **DPI** / **回报率** / **配置名称** 磁贴时**零等待立即弹出**，不再现场读取鼠标寄存器；
-  - DPI 列表只显示当前配置已启用的档位；回报率支持 `125 / 250 / 500 / 1000 / 2000 / 4000 / 8000 Hz`；配置列表完整显示中文名称（如「游戏」）；
-  - 当前项自动高亮「✓ 当前使用」；点选后**立即关闭浮层、立即更新界面数值**，后台在约 1 秒内完成硬件写入并自动校准为鼠标真实状态。
+  - 遵循雷柏官方规则：性能模式按配置和回报率独立保存，不同回报率允许的模式范围不同（如 8000Hz 仅支持超核及以上，125/250Hz 仅支持均衡/节能），不支持的模式按钮会自动置灰。
+- **选项一屏完整展示（网格平铺，无滚动裁切）**：
+  - DPI 采用 2 列紧凑卡片网格，7 个档位一屏完整展示，底部不遮挡、无需滚动；
+  - 回报率与性能模式采用 2 列等宽卡片网格，所有选项平铺可见、一键直达；不支持当前回报率的性能模式自动弱化显示；
+  - 开关弹窗使用 DeskBox 原生 `popover.open` / `popover.close` 动作，零脚本启动开销，即点即开、即选即关。
+- **自动检查并更新（GitHub Release）**：
+  - 默认开启：每天自动在后台查询本仓库的 [GitHub 最新 Release](https://github.com/jiohao-dev/deskbox-rapoo-mouse-widget/releases/latest)；
+  - 发现新版本时自动下载新版 `rapoo-probe.exe` 与卡片模板，自动替换本机所有已导入的「雷柏鼠标」卡片文件并重启 DeskBox 完成无缝更新（保留你的路径设置与权限）；
+  - 可在卡片「设置」里关闭自动更新，也可点击左侧型号区域打开「详情」浮层，点击里面的「立即检查更新」按钮手动触发。
+- **点击磁贴直接选择参数（零等待弹窗 + 即时反馈）**：
+  - 选项列表缓存在卡片中，点击底部 **DPI** / **回报率** / **性能** / **方案** 磁贴时直接由 DeskBox 原生动作弹出，零等待；
+  - 点选后立即关闭浮层、立即更新卡片数值，后台写入鼠标寄存器并用真实状态自动校准；
+  - 点击左侧型号区域可打开「详情与更新」浮层，查看完整状态并手动检查更新。
 - **配置名称完整支持中文**：按雷柏官方驱动的 UTF-8 编码读取配置名称（兼容旧版 GBK），中文配置名不再乱码。
 - **DeskBox 原生轮询自动刷新**：由 DeskBox 原生 `command` 数据源每隔几秒调用一次轻量 `rapoo-probe.exe --poll`（优先读取状态广播帧），自动把型号、电量、DPI、回报率、配置名及选项列表同步到卡片；无需后台常驻守护进程，关闭卡片或 DeskBox 后无任何残留进程。
 - **原生精简卡片**：320 × 188 紧凑尺寸，文字与鼠标图整体居中，点击横幅或鼠标图直接打开雷柏官方网页驱动 [RAPOO HUB](https://hub.rapoo.cn/)（可在卡片设置中修改）。
@@ -72,27 +80,28 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 | 设置项 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `官方驱动面板地址` (`officialDriverUrl`) | `https://hub.rapoo.cn/` | 点击卡片横幅/图片时打开的官方驱动面板地址。 |
-| `数据读取器 rapoo-probe.exe 路径` (`probePath`) | 空 | 选择 `rapoo-probe.exe` 的位置；DeskBox 定期用 `--poll` 读取状态和预取列表，并在点选选项时调用 `--set-dpi` / `--set-rate` / `--set-config` 写入参数。 |
+| `数据读取器 rapoo-probe.exe 路径` (`probePath`) | 空 | 选择 `rapoo-probe.exe` 的位置；DeskBox 定期用 `--poll` 读取状态，并在点选选项时调用 `--set-dpi` / `--set-rate` / `--set-sensor-mode` / `--set-config` 写入参数。 |
+| `自动检查并更新到最新版本` (`autoUpdate`) | 开 | 每天自动查询 GitHub 最新 Release 并自动更新本机所有已安装的本卡片；也可在详情浮层手动检查。 |
 
 ## 🛠️ 开发者：从源码运行 / 打包
 
 ```powershell
 pip install hidapi
 python .\rapoo_probe.py                  # 单次完整读取，输出一行 JSON 后退出
-python .\rapoo_probe.py --poll           # 轻量快速读取（供卡片后台定时轮询，附带预取列表）
-python .\rapoo_probe.py --watch          # 命令行常驻监听模式（供开发者调试）
+python .\rapoo_probe.py --poll           # 轻量快速读取（供卡片后台定时轮询）
 python .\rapoo_probe.py --options        # 读取可选 DPI / 回报率 / 配置列表 JSON
 python .\rapoo_probe.py --set-dpi 2      # 直接切换到指定 DPI 档位序号（0 起）
 python .\rapoo_probe.py --set-rate 1     # 直接切换到指定回报率编码（8/4/2/1/132/130/129）
 python .\rapoo_probe.py --set-config 0   # 直接切换到指定配置槽位（0~7）
 python .\rapoo_probe.py --set-sensor-mode 5   # 切换性能模式：5狂暴 4竞技 3超核 2火力 1均衡 0节能
+python .\rapoo_probe.py --auto-update         # 检查 GitHub 最新 Release 并自动更新（每日一次）
 python .\rapoo_probe.py --cycle-dpi      # 兼容旧版：切换到下一个 DPI 档位
 python .\rapoo_probe.py --cycle-rate     # 兼容旧版：切换到下一个回报率档位
 python .\rapoo_probe.py --cycle-config   # 兼容旧版：切换到下一个配置
 ```
 
-`--watch` 模式监听接收器 `report 7` 状态广播帧（DPI、回报率、配置槽位、电量、充电状态），
-无广播帧时回退到 EEPROM 轮询；由 DeskBox 的 `logic.js` 接收 JSON 行并写入卡片状态。
+`--poll` 模式优先非阻塞读取接收器 `report 7` 状态广播帧（约 0.2 秒），无广播帧时回退到 EEPROM 轻量轮询，
+由 DeskBox 原生 `command` 数据源通过 `stateMap` 自动写入卡片状态；可选列表只在首次加载或切换配置时通过 `--options` 拉取一次并缓存。
 
 打包成独立 exe：
 

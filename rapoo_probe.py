@@ -513,21 +513,7 @@ def run_poll():
             out["m_sensorModeVal"] = str(sensor_mode_val)
             out["m_sensorModeColor"] = col
             out["m_mode"] = f"{icon}{short}"
-        opts = load_options_cache(pid)
-        if opts is None:
-            try:
-                with hid_bus_lock(pid, timeout_ms=2500):
-                    d = open_dev(info)
-                    try:
-                        opts = build_options(d, read_current_cfg_idx(d))
-                    finally:
-                        close_dev(d)
-                save_options_cache(pid, opts)
-            except Exception:
-                opts = None
-        if opts:
-            out["options"] = opts
-            out["m_optJson"] = json.dumps(opts, ensure_ascii=True)
+        out["m_cfgIdx"] = str(cfg_idx & 7)
     except Exception as e:
         out["m_summary"] = f"读取异常: {str(e)[:30]}"
     emit(out)
@@ -584,79 +570,122 @@ def switch_config(dev, next_cfg, cur_cfg):
             time.sleep(0.06)
 
 
-def exec_command_on_dev(dev, action, target=None, metrics_hint=None):
-    """在给定已打开的 dev 上执行参数切换，返回 (metrics_tuple, cfg_idx)。"""
-    cfg = read_current_cfg_idx(dev)
-    if action in ("--options", "--cycle-dpi") or action == "--set-dpi":
-        cur_gear, count, _xs = read_dpi_gears(dev, cfg)
-    else:
-        cur_gear, count = 0, 7
+def fast_read_core(dev, cfg_idx):
+    """仅用 2 次合并读取拿到 (dpi, rr_val, gear, name, sm_val, sm_raw_slot_val)。"""
+    c1 = dev.read_eeprom(dev.slot_addr(cfg_idx, 640), 24, retries=2, timeout=0.4)
+    g_b = dev.read_eeprom(dev.slot_addr(cfg_idx, 664), 1, retries=2, timeout=0.35)
+    rr_val = c1[0] if c1 else 1
+    enable_idx = c1[22] if len(c1) > 22 and 0 <= c1[22] < 7 else 6
+    count = max(1, min(7, enable_idx + 1))
+    gear = g_b[0] if g_b and 0 <= g_b[0] < 7 else 0
+    if gear >= count:
+        gear = 0
+    pos = 8 + gear * 2
+    dpi = (c1[pos] | (c1[pos + 1] << 8)) if len(c1) > pos + 1 else 0
+    name = read_config_name(dev, cfg_idx)
+    sm_idx = RR_ORDER.index(rr_val) if rr_val in RR_ORDER else 3
+    sm_b = dev.read_eeprom(dev.slot_addr(cfg_idx, 732 + sm_idx), 1, retries=1, timeout=0.25)
+    sm_val = sm_b[0] if sm_b and 0 <= sm_b[0] <= 5 else 2
+    return dpi, rr_val, gear, count, name, sm_val
 
-    if action == "--options":
-        pass
-    elif action == "--set-dpi":
-        g = int(target)
-        if not (0 <= g < count):
-            raise ValueError(f"DPI 档位超出范围 (0~{count - 1})")
-        if g != cur_gear:
-            dev.write_eeprom(dev.slot_addr(cfg, 664), [g])
-            time.sleep(0.06)
-    elif action == "--set-rate":
-        rv = int(target)
-        if rv not in VALID_RR:
-            raise ValueError("不支持的回报率档位")
-        cur_rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.5)
-        if rv != (cur_rr_b[0] if cur_rr_b else 1):
-            dev.write_eeprom(dev.slot_addr(cfg, 640), [rv])
-            time.sleep(0.06)
+
+def exec_command_on_dev(dev, action, target=None, metrics_hint=None):
+    """在给定已打开的 dev 上极速执行参数切换（避免多余读回，减少 HID 往返）。"""
+    cfg = read_current_cfg_idx(dev)
+    dpi = rr_val = sm_val = None
+    name = None
+
+    if action in ("--set-dpi", "--cycle-dpi"):
+        # 1 次合并读取拿到启用档位数和当前值
+        c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 24, retries=2, timeout=0.4)
+        g_b = dev.read_eeprom(dev.slot_addr(cfg, 664), 1, retries=2, timeout=0.35)
+        enable_idx = c1[22] if len(c1) > 22 and 0 <= c1[22] < 7 else 6
+        count = max(1, min(7, enable_idx + 1))
+        cur_gear = g_b[0] if g_b and 0 <= g_b[0] < 7 else 0
+        rr_val = c1[0] if c1 else 1
+        if action == "--set-dpi":
+            next_gear = int(target)
+            if not (0 <= next_gear < count):
+                raise ValueError(f"DPI 档位超出范围 (0~{count - 1})")
+        else:
+            next_gear = (cur_gear + 1) % count
+        if next_gear != cur_gear:
+            dev.write_eeprom(dev.slot_addr(cfg, 664), [next_gear])
+            time.sleep(0.04)
+        pos = 8 + next_gear * 2
+        dpi = (c1[pos] | (c1[pos + 1] << 8)) if len(c1) > pos + 1 else 0
+        name = read_config_name(dev, cfg)
+
+    elif action in ("--set-rate", "--cycle-rate"):
+        rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.35)
+        cur_rr = rr_b[0] if rr_b else 1
+        if action == "--set-rate":
+            next_rr = int(target)
+            if next_rr not in VALID_RR:
+                raise ValueError("不支持的回报率档位")
+        else:
+            next_rr = RR_ORDER[(RR_ORDER.index(cur_rr) + 1) % len(RR_ORDER)] if cur_rr in RR_ORDER else 1
+        if next_rr != cur_rr:
+            dev.write_eeprom(dev.slot_addr(cfg, 640), [next_rr])
+            time.sleep(0.04)
+        rr_val = next_rr
+        # 新回报率对应的性能模式可能不同，读 1 字节获取真实性能模式
+        sm_idx = RR_ORDER.index(rr_val)
+        sm_b = dev.read_eeprom(dev.slot_addr(cfg, 732 + sm_idx), 1, retries=1, timeout=0.3)
+        sm_val = sm_b[0] if sm_b and 0 <= sm_b[0] <= 5 else 2
+        # 读一次当前 DPI（8 字节小读足够当前前 4 档）
+        g_b = dev.read_eeprom(dev.slot_addr(cfg, 664), 1, retries=1, timeout=0.3)
+        gear = g_b[0] if g_b and 0 <= g_b[0] < 7 else 0
+        xs = dev.read_eeprom(dev.slot_addr(cfg, 648), 14, retries=1, timeout=0.3)
+        pos = gear * 2
+        dpi = (xs[pos] | (xs[pos + 1] << 8)) if xs and pos + 1 < len(xs) else 0
+        name = read_config_name(dev, cfg)
+
     elif action == "--set-sensor-mode":
         sm = int(target)
         if not (0 <= sm <= 5):
             raise ValueError("不支持的性能模式")
-        rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.4)
+        rr_b = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.35)
         rr_val = rr_b[0] if rr_b else 1
         if sm not in RR_ALLOWED_MODES.get(rr_val, [2, 1]):
             raise ValueError("当前回报率不支持该性能模式")
-        idx = RR_ORDER.index(rr_val) if rr_val in RR_ORDER else 3
+        idx = RR_ORDER.index(rr_val)
         dev.write_eeprom(dev.slot_addr(cfg, 732 + idx), [sm])
-        time.sleep(0.06)
-    elif action == "--set-config":
-        idx = int(target)
-        if not (0 <= idx < 8):
-            raise ValueError("配置槽位超出范围")
-        switch_config(dev, idx, cfg)
-        cfg = idx
-    elif action == "--cycle-dpi":
-        dev.write_eeprom(dev.slot_addr(cfg, 664), [(cur_gear + 1) % count])
-        time.sleep(0.06)
-    elif action == "--cycle-rate":
-        c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=3, timeout=0.6)
-        rr_val = c1[0] if c1 else 1
-        next_rr = RR_ORDER[(RR_ORDER.index(rr_val) + 1) % len(RR_ORDER)] if rr_val in RR_ORDER else 1
-        dev.write_eeprom(dev.slot_addr(cfg, 640), [next_rr])
-        time.sleep(0.06)
-    elif action == "--cycle-config":
-        existing = [i for i, _ in list_existing_configs(dev, cfg)]
-        next_cfg = existing[(existing.index(cfg) + 1) % len(existing)] if len(existing) > 1 else cfg
-        switch_config(dev, next_cfg, cfg)
-        cfg = next_cfg
-
-    # 轻量读回：只读必需字节，减少 HID 往返（--options 路径也不需要完整 metrics）
-    try:
-        cfg = read_current_cfg_idx(dev)
-        c1 = dev.read_eeprom(dev.slot_addr(cfg, 640), 1, retries=2, timeout=0.4)
-        rr_hz = VALID_RR.get(c1[0] if c1 else 1)
-        gear_b = dev.read_eeprom(dev.slot_addr(cfg, 664), 1, retries=2, timeout=0.4)
-        gear = gear_b[0] if gear_b else 0
-        xs = dev.read_eeprom(dev.slot_addr(cfg, 648), 14, retries=2, timeout=0.5)
-        pos = gear * 2
-        dpi = (xs[pos] | (xs[pos + 1] << 8)) if xs and pos + 1 < len(xs) else 0
+        time.sleep(0.04)
+        sm_val = sm
+        dpi = int(metrics_hint) if metrics_hint else 0
+        if dpi < 50:
+            g_b = dev.read_eeprom(dev.slot_addr(cfg, 664), 1, retries=1, timeout=0.3)
+            gear = g_b[0] if g_b and 0 <= g_b[0] < 7 else 0
+            xs = dev.read_eeprom(dev.slot_addr(cfg, 648), 14, retries=1, timeout=0.3)
+            pos = gear * 2
+            dpi = (xs[pos] | (xs[pos + 1] << 8)) if xs and pos + 1 < len(xs) else 1200
         name = read_config_name(dev, cfg)
-        if dpi >= 50 and rr_hz:
-            return (dpi, rr_hz, name, cfg, c1[0] if c1 else 1), cfg
-    except Exception:
+
+    elif action in ("--set-config", "--cycle-config"):
+        if action == "--set-config":
+            next_cfg = int(target)
+            if not (0 <= next_cfg < 8):
+                raise ValueError("配置槽位超出范围")
+        else:
+            existing = [i for i, _ in list_existing_configs(dev, cfg)]
+            next_cfg = existing[(existing.index(cfg) + 1) % len(existing)] if len(existing) > 1 else cfg
+        if next_cfg != cfg:
+            dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+            time.sleep(0.08)
+            chk = dev.read_eeprom([12, 1, 0, 0], 1, retries=2, timeout=0.3)
+            if not (chk and chk[0] == next_cfg):
+                dev.write_eeprom([12, 1, 0, 0], [next_cfg, next_cfg])
+                time.sleep(0.08)
+        cfg = next_cfg
+        dpi, rr_val, _g, _cnt, name, sm_val = fast_read_core(dev, cfg)
+
+    else:
+        # --options
         pass
-    return read_metrics(dev, cfg), cfg
+
+    rr_hz = VALID_RR.get(rr_val or 1, 1000)
+    return (dpi or 0, rr_hz, name or f"CFG{cfg + 1}", cfg, sm_val, rr_val), cfg
 
 
 def run_action(action, target=None, with_options=False):
@@ -676,31 +705,20 @@ def run_action(action, target=None, with_options=False):
                 if metrics:
                     dpi, rr_hz, name = metrics[0], metrics[1], metrics[2]
                     out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
-                    try:
-                        rr_cur_b = dev.read_eeprom(dev.slot_addr(_cfg, 640), 1, retries=2, timeout=0.3)
-                        rr_cur = rr_cur_b[0] if rr_cur_b else 1
-                        sm_val = read_sensor_mode(dev, _cfg, rr_cur)
-                        _val, short, _full, icon, _desc, col = sensor_mode_meta(sm_val)
-                        out["m_sensorMode"] = f"{icon}{short}"
-                        out["m_sensorModeVal"] = str(sm_val)
-                        out["m_sensorModeColor"] = col
-                        out["m_mode"] = f"{icon}{short}"
-                    except Exception:
-                        pass
+                    sm_val = metrics[4] if len(metrics) > 4 and metrics[4] is not None else read_sensor_mode(dev, _cfg, rr_val if (rr_val := metrics[5]) else 1)
+                    _val, short, _full, icon, _desc, col = sensor_mode_meta(sm_val)
+                    out["m_sensorMode"] = f"{icon}{short}"
+                    out["m_sensorModeVal"] = str(sm_val)
+                    out["m_sensorModeColor"] = col
+                    out["m_mode"] = f"{icon}{short}"
                 else:
                     out = build_output(info, bat=bat, charging=charging)
                 if action == "--options":
                     try:
                         opts = build_options(dev, read_current_cfg_idx(dev))
-                        save_options_cache(pid, opts)
                         out["options"] = opts
                     except Exception:
                         pass
-                else:
-                    opts = load_options_cache(pid)
-                    if opts:
-                        out["options"] = opts
-                        out["m_optJson"] = json.dumps(opts, ensure_ascii=True)
             finally:
                 close_dev(dev)
     except Exception as e:
@@ -756,9 +774,141 @@ def read_status_frame(h):
     return frame
 
 
+# ---------------- 自动更新（GitHub Release） ----------------
+
+APP_VERSION = "1.10.2"
+GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
+UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")
+UPDATE_CACHE = os.path.join(UPDATE_DIR, "update_cache.json")
+
+
+def _version_tuple(s):
+    s = str(s or "").lstrip("vV")
+    parts = []
+    for x in s.split("."):
+        digits = "".join(ch for ch in x if ch.isdigit())
+        parts.append(int(digits or 0))
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
+
+
+def run_auto_update(force=False):
+    """检查 GitHub 最新 Release，自动更新模板包并在需要时自替换 rapoo-probe.exe。"""
+    import urllib.request
+    import zipfile
+    import io
+    import subprocess
+
+    status = {"ok": True, "current": APP_VERSION, "latest": APP_VERSION, "updated": False, "message": "已是最新版", "exeUpdated": False}
+    try:
+        os.makedirs(UPDATE_DIR, exist_ok=True)
+        # 每天最多检查一次（除非 --force-update）
+        if not force and os.path.isfile(UPDATE_CACHE):
+            c = json.load(open(UPDATE_CACHE, encoding="utf-8"))
+            if time.time() - float(c.get("ts") or 0) < 86400:
+                emit({"updateStatus": "skipped", "cachedLatest": c.get("latest", APP_VERSION)})
+                return
+
+        api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+        req = urllib.request.Request(api_url, headers={"User-Agent": "RapooDeskBoxWidget-Updater", "Accept": "application/vnd.github+json"})
+        rel = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        tag = rel.get("tag_name") or ""
+        status["latest"] = tag.lstrip("vV")
+        assets = {a.get("name"): a.get("browser_download_url") for a in (rel.get("assets") or [])}
+
+        json.dump({"ts": time.time(), "latest": status["latest"]}, open(UPDATE_CACHE, "w", encoding="utf-8"))
+
+        if _version_tuple(status["latest"]) <= _version_tuple(APP_VERSION):
+            emit(status)
+            return
+
+        # 下载新版卡片模板到本地更新目录（以及 exe 同目录，方便用户找到）
+        new_pkg_url = assets.get("rapoo-mouse.dbxwidget")
+        new_exe_url = assets.get("rapoo-probe.exe")
+        pkg_local = os.path.join(UPDATE_DIR, "rapoo-mouse.dbxwidget")
+        if new_pkg_url:
+            pkg_data = urllib.request.urlopen(urllib.request.Request(new_pkg_url, headers={"User-Agent": "RapooDeskBoxWidget-Updater"}), timeout=60).read()
+            # 校验 zip 完整且含 manifest.json
+            zf = zipfile.ZipFile(io.BytesIO(pkg_data))
+            assert "manifest.json" in zf.namelist()
+            with open(pkg_local, "wb") as f:
+                f.write(pkg_data)
+            status["pkgPath"] = pkg_local
+
+        exe_updated = False
+        if new_exe_url and getattr(sys, "frozen", False):
+            exe_path = os.path.abspath(sys.executable)
+            new_exe_tmp = os.path.join(UPDATE_DIR, f"rapoo-probe-{status['latest']}.exe")
+            data = urllib.request.urlopen(urllib.request.Request(new_exe_url, headers={"User-Agent": "RapooDeskBoxWidget-Updater"}), timeout=120).read()
+            if len(data) > 100000 and data[:2] == b"MZ":
+                with open(new_exe_tmp, "wb") as f:
+                    f.write(data)
+                # 生成独立 PowerShell 更新脚本（脱离本进程生命周期），
+                # 关闭 DeskBox -> 替换 exe 与所有已安装本卡片的模板文件 -> 重启 DeskBox
+                ps1_path = os.path.join(UPDATE_DIR, "apply_update.ps1")
+                data_root = os.path.join(os.environ.get("LOCALAPPDATA") or "", "DeskBox", "data", "custom-widgets")
+                ps1_content = f'''$ErrorActionPreference = "SilentlyContinue"
+Start-Sleep -Seconds 2
+Get-Process -Name "rapoo-probe" | Stop-Process -Force
+Get-Process -Name "DeskBox" | Stop-Process -Force
+Start-Sleep -Seconds 2
+try {{
+  Copy-Item "{new_exe_tmp}" "{exe_path}" -Force
+  Expand-Archive -Path "{pkg_local}" -DestinationPath "{os.path.join(UPDATE_DIR, 'pkg_extracted')}" -Force
+  $cwRoot = "{data_root}"
+  $extraExes = @()
+  if (Test-Path $cwRoot) {{
+    Get-ChildItem $cwRoot -Directory | ForEach-Object {{
+      $mp = Join-Path $_.FullName "manifest.json"
+      $sp = Join-Path $_.FullName "store.json"
+      if (Test-Path $mp) {{
+        $mm = Get-Content $mp -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($mm.id -eq "custom.periph-mouse") {{
+          Copy-Item "{os.path.join(UPDATE_DIR, 'pkg_extracted', 'manifest.json')}" (Join-Path $_.FullName "manifest.json") -Force
+          Copy-Item "{os.path.join(UPDATE_DIR, 'pkg_extracted', 'logic.js')}" (Join-Path $_.FullName "logic.js") -Force
+          if (Test-Path $sp) {{
+            $st = Get-Content $sp -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($st.settings.probePath) {{ $extraExes += $st.settings.probePath }}
+          }}
+        }}
+      }}
+    }}
+  }}
+  foreach ($ex in $extraExes) {{
+    if ($ex -and (Test-Path $ex) -and $ex -ne "{exe_path}") {{
+      Copy-Item "{new_exe_tmp}" $ex -Force
+    }}
+  }}
+}} catch {{}}
+Start-Process "C:\\Program Files\\DeskBox\\DeskBox.exe"
+Remove-Item "{ps1_path}" -Force -ErrorAction SilentlyContinue
+'''
+                with open(ps1_path, "w", encoding="utf-8-sig") as f:
+                    f.write(ps1_content)
+                subprocess.Popen(
+                    ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1_path],
+                    creationflags=0x00000008 | 0x08000000, close_fds=True
+                )
+                exe_updated = True
+        status["exeUpdated"] = exe_updated
+        status["updated"] = True
+        status["message"] = f"已更新到 {status['latest']}" + ("，正在重启 DeskBox…" if exe_updated else "，请导入新模板")
+        emit(status)
+        if exe_updated:
+            sys.stdout.flush()
+            os._exit(0)
+    except Exception as e:
+        status["ok"] = False
+        status["message"] = f"检查更新失败: {str(e)[:50]}"
+        emit(status)
+
+
 def main():
     args = sys.argv[1:]
-    if "--poll" in args:
+    if "--auto-update" in args:
+        run_auto_update(force=("--force-update" in args))
+    elif "--poll" in args:
         run_poll()
     elif "--options" in args:
         run_action("--options")
