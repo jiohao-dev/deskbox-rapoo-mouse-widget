@@ -529,7 +529,7 @@ def run_poll():
         opts_payload = None
         cache_file = os.path.join(os.path.dirname(OPTIONS_CACHE), f"opts_compact_{pid}_{cfg_cur}.json")
         try:
-            if os.path.isfile(cache_file) and time.time() - os.path.getmtime(cache_file) < 600:
+            if os.path.isfile(cache_file) and time.time() - os.path.getmtime(cache_file) < 20:
                 opts_payload = json.load(open(cache_file, encoding="utf-8"))
         except Exception:
             opts_payload = None
@@ -808,7 +808,7 @@ def read_status_frame(h):
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.10.7"
+APP_VERSION = "1.10.8"
 AUTOUPDATE_TEST_RELEASE = False
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")

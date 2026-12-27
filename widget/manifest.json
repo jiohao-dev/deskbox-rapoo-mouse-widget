@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.10.7",
+  "version": "1.10.8",
   "author": "zjh20031027",
   "description": "雷柏鼠标实时状态卡片：一键秒切 DPI、回报率、性能模式与配置，自动检查 GitHub 最新版本。",
   "origin": "community",
@@ -501,7 +501,7 @@
       "type": "KeyValueRow",
       "icon": "sparkles",
       "label": "卡片版本",
-      "value": "v1.10.7",
+      "value": "v1.10.8",
       "padding": "2,0"
     },
     "m_update_btn": {
