@@ -69,7 +69,7 @@ function buildSensorOptions(ctx) {
       enabled: ok ? "true" : "false",
       tone: on ? "accent" : (ok ? "subtle" : "default"),
       labelColor: ok ? "default" : "muted",
-      sub: on ? "✓ 当前使用" : (ok ? m.desc : "需切换到对应回报率后可用")
+      sub: on ? "✓ 当前" : (ok ? "可选" : "需调回报率")
     };
     return next;
   });
