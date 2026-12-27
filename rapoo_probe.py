@@ -776,7 +776,7 @@ def read_status_frame(h):
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.10.2"
+APP_VERSION = "1.10.3"
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")
 UPDATE_CACHE = os.path.join(UPDATE_DIR, "update_cache.json")
