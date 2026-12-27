@@ -810,8 +810,13 @@ def run_auto_update(force=False):
                 emit({"updateStatus": "skipped", "cachedLatest": c.get("latest", APP_VERSION)})
                 return
 
-        api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-        req = urllib.request.Request(api_url, headers={"User-Agent": "RapooDeskBoxWidget-Updater", "Accept": "application/vnd.github+json"})
+        # 加时间戳参数与 no-cache 头，避免 GitHub CDN 缓存导致刚发的新版本检测不到
+        api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest?_t={int(time.time())}"
+        req = urllib.request.Request(api_url, headers={
+            "User-Agent": "RapooDeskBoxWidget-Updater",
+            "Accept": "application/vnd.github+json",
+            "Cache-Control": "no-cache",
+        })
         rel = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
         tag = rel.get("tag_name") or ""
         status["latest"] = tag.lstrip("vV")
