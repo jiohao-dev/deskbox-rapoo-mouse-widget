@@ -140,23 +140,25 @@ def read_battery_frame(pid=None, timeout=4.0):
                 status = p[6] if len(p) > 6 else 0
                 if bat is not None and not (0 <= bat <= 100):
                     bat = None
-                return {
-                    "battery": bat,
-                    "batStatus": status,
-                    "charging": status == 2,
-                }
+                if bat is not None:
+                    return {
+                        "battery": bat,
+                        "batStatus": status,
+                        "charging": status == 2,
+                    }
             # Legacy Rapoo dongles (e.g. VT9 Pro PID 0x185A) broadcast report 0xBB
             # about every 3 seconds: [0xBB, 0xB0, battery, 0x20, 0x03, status, 0x46].
             if b and b[0] == 0xBB and len(b) >= 3:
                 bat = b[2]
                 if not (0 <= bat <= 100):
                     bat = None
-                return {
-                    "battery": bat,
-                    "batStatus": b[5] if len(b) > 5 else 0,
-                    "charging": False,
-                    "legacy": True,
-                }
+                if bat is not None:
+                    return {
+                        "battery": bat,
+                        "batStatus": b[5] if len(b) > 5 else 0,
+                        "charging": False,
+                        "legacy": True,
+                    }
             time.sleep(0.008)
     except Exception:
         return None

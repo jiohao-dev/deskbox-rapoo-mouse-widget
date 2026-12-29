@@ -374,20 +374,70 @@ def read_name_transient(info, cfg_idx):
         close_dev(dev)
 
 
-def load_bat_cache(pid):
+BAT_REFRESH_SEC = 60.0      # 缓存超过 60 秒尝试重新抓取广播帧
+BAT_ATTEMPT_GAP_SEC = 12.0  # 两次抓取尝试的最小间隔，避免每次轮询长时间阻塞
+BAT_LISTEN_SEC = 3.4        # 状态广播约每 3 秒一次，监听窗口略长于一个周期
+
+
+def _load_bat_record(pid):
     try:
-        if os.path.isfile(BAT_CACHE) and time.time() - os.path.getmtime(BAT_CACHE) < 3600.0:
+        if os.path.isfile(BAT_CACHE):
             c = json.load(open(BAT_CACHE, encoding="utf-8"))
             if c.get("pid") == pid:
-                return int(c["bat"]), bool(c.get("chg"))
+                return c
     except Exception:
         pass
+    return {}
+
+
+def load_bat_cache(pid):
+    """读取最近一次有效电量（保留旧值，不因过期直接显示 --）。"""
+    c = _load_bat_record(pid)
+    if "bat" in c:
+        try:
+            return int(c["bat"]), bool(c.get("chg"))
+        except Exception:
+            pass
     return None, False
 
 
 def save_bat_cache(pid, bat, charging):
     try:
-        json.dump({"bat": int(bat), "chg": bool(charging), "pid": pid}, open(BAT_CACHE, "w", encoding="utf-8"))
+        prev = _load_bat_record(pid)
+        rec = {
+            "bat": int(bat) if bat is not None else prev.get("bat"),
+            "chg": bool(charging) if bat is not None else bool(prev.get("chg")),
+            "pid": pid,
+            "ts": time.time() if bat is not None else float(prev.get("ts") or 0),
+            "attempt": time.time(),
+        }
+        if rec["bat"] is None:
+            rec.pop("bat", None)
+        json.dump(rec, open(BAT_CACHE, "w", encoding="utf-8"))
+    except Exception:
+        pass
+
+
+def bat_needs_refresh(pid):
+    c = _load_bat_record(pid)
+    now = time.time()
+    has_bat = "bat" in c
+    age = now - float(c.get("ts") or 0)
+    last_attempt = float(c.get("attempt") or 0)
+    if has_bat and age < BAT_REFRESH_SEC:
+        return False
+    if last_attempt and now - last_attempt < BAT_ATTEMPT_GAP_SEC:
+        return False
+    return True
+
+
+def mark_bat_attempt(pid):
+    try:
+        c = _load_bat_record(pid)
+        c["pid"] = pid
+        c["attempt"] = time.time()
+        c.setdefault("ts", 0)
+        json.dump(c, open(BAT_CACHE, "w", encoding="utf-8"))
     except Exception:
         pass
 
@@ -458,29 +508,21 @@ def run_poll():
         if driver != "VT_nrf54L":
             run_once()
             return
+        wired = bool(info.get("wired"))
         bat, charging = load_bat_cache(pid)
-        # 1. 先非阻塞尝试抓一次广播帧（约 0.2s 内）
-        h = None
-        try:
-            h = open_status_listener(pid)
-            frame = None
-            if h:
-                t_end = time.time() + 0.22
-                while time.time() < t_end:
-                    f = read_status_frame(h)
-                    if f:
-                        frame = f
-                        if not f.get("legacy"):
-                            break
-                    time.sleep(0.015)
-        finally:
-            if h:
-                try: h.close()
-                except Exception: pass
-
-        if frame and frame.get("battery") is not None:
-            bat, charging = int(frame["battery"]), bool(frame.get("charging"))
-            save_bat_cache(pid, bat, charging)
+        frame = None
+        if wired:
+            # 有线模式没有电池状态广播，按满电/有线显示，避免出现 --%
+            bat, charging = 100, False
+        else:
+            need_bat = bat_needs_refresh(pid)
+            if need_bat:
+                mark_bat_attempt(pid)
+            # 电量缓存缺失/过期时监听略长于一个广播周期（抓到即止），平时只做 0.22s 快速尝试
+            frame = poll_status_frame(pid, BAT_LISTEN_SEC if need_bat else 0.22)
+            if frame and frame.get("battery") is not None:
+                bat, charging = int(frame["battery"]), bool(frame.get("charging"))
+                save_bat_cache(pid, bat, charging)
 
         dpi = rr_hz = None
         cfg_idx = 0
@@ -560,23 +602,21 @@ def run_once():
             driver = info.get("driver") or "VT_nrf54L"
             pid = info.get("pid")
             cache_bat, cache_chg = load_bat_cache(pid)
-            bat, charging = cache_bat, cache_chg
+            wired = bool(info.get("wired"))
+            bat, charging = (100, False) if wired else (cache_bat, cache_chg)
+            if not wired and bat_needs_refresh(pid):
+                mark_bat_attempt(pid)
+                try:
+                    res = read_battery_frame(pid, timeout=BAT_LISTEN_SEC)
+                    if res and res.get("battery") is not None:
+                        bat, charging = int(res["battery"]), bool(res.get("charging"))
+                        save_bat_cache(pid, bat, charging)
+                except Exception:
+                    pass
             if driver != "VT_nrf54L":
-                res = read_battery_frame(pid, timeout=0.8)
-                if res and res.get("battery") is not None:
-                    bat, charging = int(res["battery"]), bool(res.get("charging"))
-                    save_bat_cache(pid, bat, charging)
                 out = build_output(info, bat=bat, charging=charging)
             else:
                 metrics = read_metrics_transient(info)
-                if cache_bat is None or time.time() - os.path.getmtime(BAT_CACHE) >= 5.0:
-                    try:
-                        res = read_battery_frame(pid, timeout=0.8)
-                        if res and res.get("battery") is not None:
-                            bat, charging = int(res["battery"]), bool(res.get("charging"))
-                            save_bat_cache(pid, bat, charging)
-                    except Exception:
-                        pass
                 if metrics:
                     dpi, rr_hz, name, _cfg = metrics
                     out = build_output(info, dpi=dpi, rr_hz=rr_hz, name=name, bat=bat, charging=charging)
@@ -730,6 +770,8 @@ def run_action(action, target=None, with_options=False):
             return
         pid = info.get("pid")
         bat, charging = load_bat_cache(pid)
+        if info.get("wired"):
+            bat, charging = 100, False
         with hid_bus_lock(pid, timeout_ms=5000):
             dev = open_dev(info)
             try:
@@ -773,6 +815,29 @@ def open_status_listener(pid):
     return None
 
 
+def poll_status_frame(pid, listen_sec):
+    """打开状态通道监听最多 listen_sec 秒，抓到有效电量帧立即返回。"""
+    h = None
+    frame = None
+    try:
+        h = open_status_listener(pid)
+        if h:
+            t_end = time.time() + listen_sec
+            while time.time() < t_end:
+                f = read_status_frame(h)
+                if f:
+                    if frame is None or f.get("battery") is not None:
+                        frame = f
+                    if f.get("battery") is not None:
+                        break
+                time.sleep(0.01)
+    finally:
+        if h:
+            try: h.close()
+            except Exception: pass
+    return frame
+
+
 def read_status_frame(h):
     """非阻塞读取状态通道中的所有可用帧，返回最后一帧解析结果。"""
     frame = None
@@ -780,35 +845,40 @@ def read_status_frame(h):
         b = h.read(64)
         if not b:
             break
-        if b[0] == 7 and len(b) >= 13:
+        if b[0] == 7 and len(b) >= 9:
             p = b[1:]
-            bat = p[7]
-            if bat > 100:
+            bat = p[7] if len(p) > 7 else None
+            if bat is not None and bat > 100:
                 bat = None
-            frame = {
-                "dpi": p[2] | (p[3] << 8),
-                "gear": p[1],
+            status = p[6] if len(p) > 6 else 0
+            f = {
+                "dpi": (p[2] | (p[3] << 8)) if len(p) > 3 else 0,
+                "gear": p[1] if len(p) > 1 else 0,
                 "battery": bat,
-                "charging": p[6] == 2,
-                "batStatus": p[6],
-                "rpt": p[10],
-                "cfg": p[11],
+                "charging": status == 2,
+                "batStatus": status,
+                "rpt": p[10] if len(p) > 10 else 0,
+                "cfg": p[11] if len(p) > 11 else 0,
                 "legacy": False,
             }
+            if frame is None or f.get("battery") is not None:
+                frame = f
         elif b[0] == 0xBB and len(b) >= 3:
             bat = b[2]
-            frame = {
+            f = {
                 "battery": bat if 0 <= bat <= 100 else None,
                 "charging": False,
                 "batStatus": b[5] if len(b) > 5 else 0,
                 "legacy": True,
             }
+            if frame is None or f.get("battery") is not None:
+                frame = f
     return frame
 
 
 # ---------------- 自动更新（GitHub Release） ----------------
 
-APP_VERSION = "1.11.0"
+APP_VERSION = "1.11.1"
 AUTOUPDATE_TEST_RELEASE = False
 GITHUB_REPO = "jiohao-dev/deskbox-rapoo-mouse-widget"
 UPDATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or EXE_DIR, "RapooDeskBoxWidget")

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "custom.periph-mouse",
   "name": "雷柏鼠标",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "author": "zjh20031027",
   "description": "雷柏鼠标实时状态卡片：一键秒切 DPI、回报率、性能模式与配置，自动检查 GitHub 最新版本。",
   "origin": "community",
@@ -60,7 +60,7 @@
     "_optPayloadApplied": "",
     "customProbePath": "",
     "setupStage": "init",
-    "m_versionText": "v1.11.0",
+    "m_versionText": "v1.11.1",
     "_verPos": "",
     "m_permDenied": "false"
   },
@@ -68,8 +68,8 @@
     "glyph": "🖱️",
     "title": "雷柏 ${state.m_model}",
     "summary": "${state.m_summary}",
-    "badge": "${state.m_battery}%",
-    "progress": "${state.m_battery}",
+    "badge": "${state.m_battery == '--' ? '' : state.m_battery}${state.m_battery == '--' ? '' : '%'}",
+    "progress": "${state.m_battery == '--' ? 0 : state.m_battery}",
     "enableBounceOnUpdate": true,
     "primaryAction": {
       "icon": "external-link",
@@ -264,7 +264,7 @@
     },
     "m_bat_text": {
       "type": "Text",
-      "text": "${state.m_charging == true || state.m_charging == 'true' ? '⚡' : ''}${state.m_battery}%",
+      "text": "${state.m_charging == true || state.m_charging == 'true' ? '⚡' : ''}${state.m_battery}${state.m_battery == '--' ? '' : '%'}",
       "style": "caption",
       "fontWeight": "bold",
       "maxLines": 1
@@ -436,7 +436,7 @@
       "type": "KeyValueRow",
       "icon": "settings",
       "label": "连接方式",
-      "value": "${state.m_connText} · 电量 ${state.m_battery}%",
+      "value": "${state.m_connText} · 电量 ${state.m_battery == '--' ? '未知' : state.m_battery}${state.m_battery == '--' ? '' : '%'}",
       "padding": "2,0"
     },
     "md": {
@@ -519,7 +519,7 @@
       "type": "KeyValueRow",
       "icon": "sparkles",
       "label": "卡片版本",
-      "value": "v1.10.9",
+      "value": "${state.m_versionText}",
       "padding": "2,0"
     },
     "m_update_btn": {
